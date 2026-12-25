@@ -41,38 +41,7 @@ jobs:
           heap-size: 512M
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 600
-          script: |
-            set +e
-            adb devices -l
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#captureAllRedesignScreens app.meridian.test/androidx.test.runner.AndroidJUnitRunner > /tmp/meridian-capture.txt 2>&1
-            CAP_RC=$?
-            cat /tmp/meridian-capture.txt
-            if ! grep -q 'OK (' /tmp/meridian-capture.txt; then
-              grep -E 'INSTRUMENTATION_STATUS: stack=|AssertionError|Exception|Error|FAILURES|No compose|Could not' /tmp/meridian-capture.txt | head -n 10 | while IFS= read -r line; do
-                echo "::error::CAPTURE: ${line}"
-              done
-              adb logcat -d -t 80 | grep -E 'FATAL EXCEPTION|AndroidRuntime|app.meridian' | tail -n 10 | while IFS= read -r line; do
-                echo "::error::LOGCAT: ${line}"
-              done
-            fi
-            mkdir -p docs/screenshots
-            for img in home.png home-empty.png month.png search.png settings.png voice-blob.png editor.png; do
-              adb exec-out run-as app.meridian cat "/data/user/0/app.meridian/files/screenshots/$img" > "docs/screenshots/$img" 2>/dev/null || true
-              if [ ! -s "docs/screenshots/$img" ]; then rm -f "docs/screenshots/$img"; fi
-            done
-            ls -lh docs/screenshots
-            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#tenSecondReminderFiresAfterTaskIsRemoved app.meridian.test/androidx.test.runner.AndroidJUnitRunner > /tmp/meridian-reminder.txt 2>&1
-            cat /tmp/meridian-reminder.txt
-            if ! grep -q 'OK (' /tmp/meridian-reminder.txt; then
-              grep -E 'INSTRUMENTATION_STATUS: stack=|AssertionError|Exception|Error|FAILURES' /tmp/meridian-reminder.txt | head -n 6 | while IFS= read -r line; do
-                echo "::error::REMINDER: ${line}"
-              done
-            fi
-            if [ "$CAP_RC" -ne 0 ] || ! grep -q 'OK (' /tmp/meridian-capture.txt || ! grep -q 'OK (' /tmp/meridian-reminder.txt; then
-              exit 1
-            fi
+          script: bash .github/scripts/ci_capture.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

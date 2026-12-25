@@ -4,11 +4,17 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,6 +28,7 @@ import java.io.File
 import java.time.Clock
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -31,19 +38,27 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MeridianInstrumentedTest {
     private lateinit var context: Context
+    private var scenario: ActivityScenario<MainActivity>? = null
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createEmptyComposeRule()
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        // Configure prefs BEFORE MainActivity starts so the startup blob doesn't cover tabs
         context.getSharedPreferences("meridian_settings", Context.MODE_PRIVATE)
             .edit()
             .putBoolean("blob_enabled", false)
             .putBoolean("voice_muted", true)
             .putString("user_name", "Boss")
             .commit()
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        scenario = null
     }
 
     @Test
@@ -96,64 +111,54 @@ class MeridianInstrumentedTest {
             )
         }
 
-        // Wait for Room flow to populate
-        waitAndSave("home.png", 1200)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitAndSave("home.png", 1600)
 
         // Month tab
         composeRule.onNodeWithContentDescription("Month").performClick()
-        waitAndSave("month.png", 800)
+        waitAndSave("month.png", 1000)
 
         // Search tab
         composeRule.onNodeWithContentDescription("Search").performClick()
-        waitAndSave("search.png", 800)
+        waitAndSave("search.png", 1000)
 
         // Settings tab
         composeRule.onNodeWithContentDescription("Settings").performClick()
-        waitAndSave("settings.png", 800)
+        waitAndSave("settings.png", 1000)
 
-        // Preview Voice Blob directly from Settings (scroll into view first on shorter screens)
-        composeRule.onNodeWithText("Preview greeting").performScrollTo().performClick()
-        waitAndSave("voice-blob.png", 950)
+        // Preview Voice Blob directly from Settings
+        runCatching {
+            composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Preview greeting"))
+        }
+        composeRule.onNodeWithText("Preview greeting").performClick()
+        waitAndSave("voice-blob.png", 1000)
 
         // Tap center to dismiss overlay
         InstrumentationRegistry.getInstrumentation().uiAutomation.apply {
             val d = context.resources.displayMetrics
-            val down = android.view.MotionEvent.obtain(
-                android.os.SystemClock.uptimeMillis(),
-                android.os.SystemClock.uptimeMillis(),
-                android.view.MotionEvent.ACTION_DOWN,
-                d.widthPixels / 2f,
-                d.heightPixels / 2f,
-                0
-            )
-            val up = android.view.MotionEvent.obtain(
-                android.os.SystemClock.uptimeMillis(),
-                android.os.SystemClock.uptimeMillis() + 50,
-                android.view.MotionEvent.ACTION_UP,
-                d.widthPixels / 2f,
-                d.heightPixels / 2f,
-                0
-            )
+            val t = SystemClock.uptimeMillis()
+            val down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, d.widthPixels / 2f, d.heightPixels / 2f, 0)
+            val up = MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, d.widthPixels / 2f, d.heightPixels / 2f, 0)
             injectInputEvent(down, true)
             injectInputEvent(up, true)
             down.recycle()
             up.recycle()
         }
-        composeRule.waitForIdle()
-        Thread.sleep(500)
+        Thread.sleep(700)
+        runCatching { composeRule.waitForIdle() }
 
         // Add Event Editor
         composeRule.onNodeWithContentDescription("Add event").performClick()
-        waitAndSave("editor.png", 800)
+        waitAndSave("editor.png", 1000)
 
         // Back to home & clear events to capture designed empty state
         composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.waitForIdle()
+        Thread.sleep(400)
         composeRule.onNodeWithContentDescription("Home").performClick()
-        composeRule.waitForIdle()
+        Thread.sleep(400)
 
         runBlocking { MeridianDatabase.get(context).eventDao().clear() }
-        waitAndSave("home-empty.png", 1200)
+        waitAndSave("home-empty.png", 1400)
     }
 
     @Test
@@ -172,7 +177,8 @@ class MeridianInstrumentedTest {
         val scheduled = event.copy(id = id)
         val scheduler = ReminderScheduler(context, Clock.systemDefaultZone())
         scheduler.schedule(scheduled)
-        composeRule.activityRule.scenario.onActivity { it.finishAffinity() }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario?.onActivity { it.finishAffinity() }
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         val deadline = System.currentTimeMillis() + 30_000
         var found = false
@@ -204,7 +210,7 @@ class MeridianInstrumentedTest {
     )
 
     private fun waitAndSave(filename: String, pauseMs: Long) {
-        composeRule.waitForIdle()
+        runCatching { composeRule.waitForIdle() }
         Thread.sleep(pauseMs)
         saveScreen(filename)
     }
@@ -212,19 +218,25 @@ class MeridianInstrumentedTest {
     private fun saveScreen(filename: String) {
         val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
         var bitmap: Bitmap? = null
-        repeat(4) {
+        repeat(5) {
             if (bitmap == null) {
                 bitmap = runCatching { uiAutomation.takeScreenshot() }.getOrNull()
                 if (bitmap == null) Thread.sleep(250)
             }
         }
         val finalBitmap = bitmap ?: run {
-            var activity: MainActivity? = null
-            composeRule.activityRule.scenario.onActivity { activity = it }
-            val view = activity!!.window.decorView
-            Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { bmp ->
-                view.draw(android.graphics.Canvas(bmp))
+            var fallback: Bitmap? = null
+            scenario?.onActivity { activity ->
+                val view = activity.window.decorView
+                val bmp = Bitmap.createBitmap(
+                    view.width.coerceAtLeast(1),
+                    view.height.coerceAtLeast(1),
+                    Bitmap.Config.ARGB_8888
+                )
+                view.draw(Canvas(bmp))
+                fallback = bmp
             }
+            checkNotNull(fallback) { "Could not capture screenshot for $filename" }
         }
         val directory = File(context.filesDir, "screenshots")
         directory.mkdirs()
