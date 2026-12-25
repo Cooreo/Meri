@@ -1,0 +1,68 @@
+name: update-verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/0c30efb9-meri
+      - name: Enable KVM for emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 600
+          script: |
+            set -euxo pipefail
+            curl -fL https://cooreo.github.io/Meri/downloads/meridian-v1.apk -o /tmp/meridian-v1.apk
+            curl -fL https://cooreo.github.io/Meri/downloads/meridian-v2.apk -o /tmp/meridian-v2.apk
+            test -s /tmp/meridian-v1.apk
+            test -s /tmp/meridian-v2.apk
+            adb install /tmp/meridian-v1.apk
+            adb shell am start -W -n app.meridian/.MainActivity
+            adb shell am force-stop app.meridian
+            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/databases/meridian.db > /tmp/meridian.db
+            python3 - /tmp/meridian.db <<'PY'
+            import sqlite3
+            import sys
+            connection = sqlite3.connect(sys.argv[1])
+            connection.execute("DELETE FROM events")
+            connection.execute(
+                "INSERT INTO events (title, localDate, localTime, zoneId, instantEpochMillis, category, repeat, reminderOffsets, createdAtEpochMillis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw", None, "Work", "None", "", 1766000000000),
+            )
+            connection.commit()
+            connection.close()
+            PY
+            adb exec-out run-as app.meridian sh -c 'cat > /data/user/0/app.meridian/databases/meridian.db' < /tmp/meridian.db
+            adb install -r /tmp/meridian-v2.apk
+            adb shell am start -W -n app.meridian/.MainActivity
+            adb shell am force-stop app.meridian
+            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/databases/meridian.db > /tmp/meridian-after-update.db
+            python3 - /tmp/meridian-after-update.db <<'PY'
+            import sqlite3
+            import sys
+            connection = sqlite3.connect(sys.argv[1])
+            rows = connection.execute("SELECT title, localDate, localTime, zoneId FROM events").fetchall()
+            connection.close()
+            assert ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw") in rows, rows
+            print("Verified Room row survived v1 to v2 update:", rows)
+            PY
+            adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
+            echo 'UPDATE VERIFICATION PASSED'

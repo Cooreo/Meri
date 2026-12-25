@@ -76,6 +76,6 @@ class GitHubUpdateChecker(private val context: Context) {
     }
 
     companion object {
-        const val API_URL = "https://api.github.com/repos/Cooreo/Meri/contents/app/release"
+        const val API_URL = "https://api.github.com/repos/Cooreo/Meri/contents/app/release?ref=arena/0c30efb9-meri"
     }
 }
