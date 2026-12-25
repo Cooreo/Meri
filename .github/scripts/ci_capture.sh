@@ -11,6 +11,7 @@ if [ "$INSTALL1" -ne 0 ] || [ "$INSTALL2" -ne 0 ]; then
   exit 1
 fi
 
+adb shell pm grant app.meridian android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb logcat -c
 adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#captureAllRedesignScreens \
   app.meridian.test/androidx.test.runner.AndroidJUnitRunner > /tmp/meridian-capture.txt 2>&1

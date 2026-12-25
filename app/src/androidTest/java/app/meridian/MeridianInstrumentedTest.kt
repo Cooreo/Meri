@@ -177,9 +177,16 @@ class MeridianInstrumentedTest {
         Thread.sleep(300)
         composeRule.onNodeWithContentDescription("Event title").performTextInput("Team offsite")
         Thread.sleep(250)
+        // Save custom event and verify it appears on Home (also dismiss notification prompt if any)
         composeRule.onNodeWithText("Save").performClick()
-        Thread.sleep(500)
+        Thread.sleep(600)
         // Return to Home tab (editor was opened from Settings) and confirm custom event is saved & visible
+        composeRule.waitUntil(timeoutMillis = 6_000) {
+            runCatching {
+                composeRule.onNodeWithContentDescription("Home").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
         composeRule.onNodeWithContentDescription("Home").performClick()
         composeRule.waitUntil(timeoutMillis = 6_000) {
             runCatching {

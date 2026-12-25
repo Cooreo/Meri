@@ -483,25 +483,27 @@ private fun CalendarPickerDialog(
             tint = Color(0xF50B1426),
             contentPadding = PaddingValues(20.dp)
         ) {
-            // Month navigation header
+            // Month navigation header: <  December 2026  >
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = monthTitle,
-                    style = MeridianType.section.copy(fontSize = 19.sp, lineHeight = 24.sp),
-                    color = c.text1,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
                 GlassIconButton(
                     contentDescription = "Previous month",
                     onClick = { month = month.minusMonths(1) }
                 ) {
                     MeridianGlyph(MeridianGlyphKind.CHEVRON_LEFT, tint = c.text1, size = 18.dp)
                 }
-                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = monthTitle,
+                    style = MeridianType.section.copy(fontSize = 18.sp, lineHeight = 22.sp),
+                    color = c.text1,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                )
                 GlassIconButton(
                     contentDescription = "Next month",
                     onClick = { month = month.plusMonths(1) }
@@ -515,7 +517,7 @@ private fun CalendarPickerDialog(
             // Year jump pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassChip(label = "Today", onClick = {
