@@ -3,7 +3,10 @@ package app.meridian.update
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import app.meridian.domain.ParsedApkVersion
+import app.meridian.domain.SemVer
 import app.meridian.domain.UpdateLogic
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -11,7 +14,8 @@ import org.json.JSONArray
 
 data class UpdateCheckResult(
     val available: Boolean,
-    val version: Int,
+    val versionName: String,
+    val versionCode: Int = 0,
     val downloadUrl: String? = null
 )
 
@@ -29,30 +33,70 @@ class GitHubUpdateChecker(private val context: Context) {
             if (status !in 200..299) throw UpdateCheckFailed("Update check unavailable (HTTP $status)")
             val text = connection.inputStream.bufferedReader().use { it.readText() }
             val array = JSONArray(text)
-            val current = currentVersionCode()
-            var newest: Pair<Int, String>? = null
+            val currentCode = currentVersionCode()
+            val currentName = currentVersionName()
+            val currentSemVer = SemVer.parse(currentName)
+
+            var newestSemVer: Pair<SemVer, String>? = null
+            var newestLegacy: Pair<Int, String>? = null
+
             for (index in 0 until array.length()) {
                 val item = array.getJSONObject(index)
-                val version = UpdateLogic.versionFromName(item.optString("name")) ?: continue
-                if (UpdateLogic.isNewer(version, current) && (newest == null || UpdateLogic.isNewer(version, newest!!.first))) {
-                    newest = version to item.optString("download_url")
+                val name = item.optString("name")
+                val url = item.optString("download_url")
+                if (url.isBlank()) continue
+                when (val parsed = UpdateLogic.parseApkName(name)) {
+                    is ParsedApkVersion.Semantic -> {
+                        val newerThanInstalled = if (currentSemVer != null) {
+                            UpdateLogic.isNewerSemVer(parsed.version, currentSemVer)
+                        } else {
+                            true
+                        }
+                        if (newerThanInstalled && (newestSemVer == null || parsed.version > newestSemVer!!.first)) {
+                            newestSemVer = parsed.version to url
+                        }
+                    }
+                    is ParsedApkVersion.Legacy -> {
+                        if (UpdateLogic.isNewer(parsed.code, currentCode) &&
+                            (newestLegacy == null || parsed.code > newestLegacy!!.first)
+                        ) {
+                            newestLegacy = parsed.code to url
+                        }
+                    }
+                    null -> Unit
                 }
             }
-            return newest?.let { UpdateCheckResult(true, it.first, it.second) }
-                ?: UpdateCheckResult(false, current)
+
+            if (newestSemVer != null) {
+                return UpdateCheckResult(
+                    available = true,
+                    versionName = newestSemVer!!.first.toString(),
+                    versionCode = newestLegacy?.first ?: currentCode,
+                    downloadUrl = newestSemVer!!.second
+                )
+            }
+            if (newestLegacy != null && currentSemVer == null) {
+                return UpdateCheckResult(
+                    available = true,
+                    versionName = "v${newestLegacy!!.first}",
+                    versionCode = newestLegacy!!.first,
+                    downloadUrl = newestLegacy!!.second
+                )
+            }
+            return UpdateCheckResult(false, currentName, currentCode)
         } finally {
             connection.disconnect()
         }
     }
 
-    fun download(url: String): java.io.File {
+    fun download(url: String): File {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         connection.setRequestProperty("User-Agent", "Meridian-Updater")
         try {
             if (connection.responseCode !in 200..299) throw UpdateCheckFailed("Download unavailable")
-            val file = java.io.File.createTempFile("meridian-v", ".apk", context.cacheDir)
+            val file = File.createTempFile("meridian-", ".apk", context.cacheDir)
             connection.inputStream.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
             }
@@ -62,20 +106,24 @@ class GitHubUpdateChecker(private val context: Context) {
         }
     }
 
+    private fun packageInfo() = if (Build.VERSION.SDK_INT >= 33) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+
     private fun currentVersionCode(): Int {
-        val info = if (Build.VERSION.SDK_INT >= 33) {
-            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        }
+        val info = packageInfo()
         return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else {
             @Suppress("DEPRECATION")
             info.versionCode
         }
     }
 
+    private fun currentVersionName(): String = packageInfo().versionName ?: "0.0.0"
+
     companion object {
-        const val API_URL = "https://api.github.com/repos/Cooreo/Meri/contents/app/release?ref=arena/0c30efb9-meri"
+        const val API_URL = "https://api.github.com/repos/Cooreo/Meri/contents/app/release?ref=arena/3f62718c-meri"
     }
 }

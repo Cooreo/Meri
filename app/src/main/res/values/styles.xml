@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Meridian" parent="android:Theme.Material.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">@color/meridian_background_dark</item>
-        <item name="android:colorAccent">@color/meridian_accent_dark</item>
+        <item name="android:windowBackground">@color/meridian_bg_0</item>
+        <item name="android:colorAccent">@color/meridian_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

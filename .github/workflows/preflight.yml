@@ -5,21 +5,16 @@ on:
 
 permissions:
   contents: write
-  actions: write
+  actions: read
 
 jobs:
-  preflight:
+  emulator-capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: arena/0c30efb9-meri
-      - uses: actions/cache/restore@v4
-        id: signing-cache
-        with:
-          path: signing
-          key: meridian-release-key-v1
+          ref: arena/3f62718c-meri
       - uses: actions/setup-java@v4
         with:
           java-version: "17"
@@ -29,79 +24,14 @@ jobs:
           curl -fL https://github.com/gradle/gradle-distributions/releases/download/v8.9.0/gradle-8.9-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
-      - name: Prepare permanent release key
-        env:
-          EXISTING_KEY: ${{ secrets.MERIDIAN_KEYSTORE_BASE64 }}
-          EXISTING_STORE: ${{ secrets.MERIDIAN_STORE_PASSWORD }}
-          EXISTING_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
-        run: |
-          mkdir -p signing
-          if [[ -n "$EXISTING_KEY" && -n "$EXISTING_STORE" && -n "$EXISTING_KEY_PASSWORD" ]]; then
-            base64 -d <<<"$EXISTING_KEY" > signing/meridian-release.jks
-            STORE_PASSWORD="$EXISTING_STORE"
-            KEY_PASSWORD="$EXISTING_KEY_PASSWORD"
-          elif [[ -f signing/meridian-release.jks && -f signing/passwords.txt ]]; then
-            STORE_PASSWORD="$(sed -n 's/^store_password=//p' signing/passwords.txt)"
-            KEY_PASSWORD="$(sed -n 's/^key_password=//p' signing/passwords.txt)"
-          else
-            STORE_PASSWORD="$(openssl rand -hex 24)"
-            KEY_PASSWORD="$STORE_PASSWORD"
-            keytool -genkeypair -v \
-              -keystore signing/meridian-release.jks -storetype JKS \
-              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
-              -alias meridian -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Meridian Release, OU=Meridian, O=Meridian, L=Warsaw, ST=Mazovia, C=PL"
-          fi
-          printf 'alias=meridian\nstore_password=%s\nkey_password=%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD" > signing/passwords.txt
-          echo "::add-mask::$STORE_PASSWORD"
-          echo "::add-mask::$KEY_PASSWORD"
-          echo "MERIDIAN_KEYSTORE=$PWD/signing/meridian-release.jks" >> "$GITHUB_ENV"
-          echo "MERIDIAN_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "MERIDIAN_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "MERIDIAN_KEY_ALIAS=meridian" >> "$GITHUB_ENV"
-      - name: Bootstrap repository signing secrets
-        id: bootstrap
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          STORE_PASSWORD="$(sed -n 's/^store_password=//p' signing/passwords.txt)"
-          KEY_PASSWORD="$(sed -n 's/^key_password=//p' signing/passwords.txt)"
-          base64 -w0 signing/meridian-release.jks > /tmp/meridian-key.b64
-          gh secret set MERIDIAN_KEYSTORE_BASE64 < /tmp/meridian-key.b64
-          printf '%s' "$STORE_PASSWORD" | gh secret set MERIDIAN_STORE_PASSWORD
-          printf '%s' "$KEY_PASSWORD" | gh secret set MERIDIAN_KEY_PASSWORD
-      - uses: actions/cache/save@v4
-        if: steps.signing-cache.outputs.cache-hit != 'true'
-        with:
-          path: signing
-          key: meridian-release-key-v1
-      - name: Build signed release
-        run: gradle :app:assembleRelease --stacktrace
-      - name: Verify and name APK
-        run: |
-          mkdir -p app/release
-          cp app/build/outputs/apk/release/app-release.apk app/release/meridian-preflight.apk
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$APKSIGNER" verify --print-certs app/release/meridian-preflight.apk
-      - name: Build device test APKs
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: meridian-preflight-apk
-          path: app/release/meridian-preflight.apk
-      - uses: actions/upload-artifact@v4
-        if: steps.bootstrap.outcome == 'failure'
-        with:
-          name: meridian-signing-handoff
-          path: signing
+      - name: Unit tests and debug/test APKs (no release signing)
+        run: gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
       - name: Enable KVM for emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run release tests and capture screens on emulator
+      - name: Run instrumented tests and capture all screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29
@@ -113,48 +43,30 @@ jobs:
           emulator-boot-timeout: 600
           script: |
             set -euxo pipefail
-            echo 'EMULATOR: checking devices'
             adb devices -l
-            adb shell getprop sys.boot_completed
-            echo 'EMULATOR: installing debug and test APKs'
-            adb install app/build/outputs/apk/debug/app-debug.apk
-            adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            echo 'EMULATOR: capturing both themes'
-            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#captureRealScreensInBothThemes app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-capture-tests.txt
-            grep -q 'OK (' /tmp/meridian-capture-tests.txt
-            echo 'EMULATOR: collecting screenshots'
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#captureAllRedesignScreens app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-capture.txt
+            grep -q 'OK (' /tmp/meridian-capture.txt
             mkdir -p docs/screenshots
-            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-dark.png > docs/screenshots/home-dark.png
-            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-light.png > docs/screenshots/home-light.png
-            test -s docs/screenshots/home-dark.png
-            test -s docs/screenshots/home-light.png
-            echo 'EMULATOR: running 10-second reminder test'
-            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#tenSecondReminderFiresAfterTaskIsRemoved app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-reminder-test.txt
-            grep -q 'OK (' /tmp/meridian-reminder-test.txt
-            echo 'EMULATOR: installing signed release'
-            adb uninstall app.meridian
-            adb install -r app/release/meridian-preflight.apk
-            adb shell am force-stop app.meridian
-            adb shell am start -W -n app.meridian/.MainActivity
-            adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
+            for img in home.png home-empty.png month.png search.png settings.png voice-blob.png editor.png; do
+              adb exec-out run-as app.meridian cat "/data/user/0/app.meridian/files/screenshots/$img" > "docs/screenshots/$img"
+              test -s "docs/screenshots/$img"
+            done
+            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#tenSecondReminderFiresAfterTaskIsRemoved app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-reminder.txt
+            grep -q 'OK (' /tmp/meridian-reminder.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: meridian-screenshots
           path: docs/screenshots
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: meridian-device-reports
-          path: app/build/reports/androidTests
-          if-no-files-found: ignore
-      - name: Commit reviewed screenshots
+      - name: Commit captured screenshots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots
           if ! git diff --cached --quiet; then
-            git commit -m "Capture Meridian screenshots [skip ci]"
-            git push origin "HEAD:refs/heads/arena/0c30efb9-meri"
+            git commit -m "CI: capture redesigned Meridian screenshots [skip ci]"
+            git push origin "HEAD:refs/heads/arena/3f62718c-meri"
           fi

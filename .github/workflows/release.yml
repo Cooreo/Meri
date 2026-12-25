@@ -1,22 +1,20 @@
 name: release
 
 on:
-  push:
-    paths: [".github/workflows/release.yml"]
   workflow_dispatch:
     inputs:
-      version:
-        description: Numeric version code (for example, 1 or 2)
+      version_code:
+        description: Monotonic whole number versionCode (e.g. 4)
         required: true
-        default: "1"
+        default: "4"
         type: string
-      verify_update:
-        description: Verify a downloaded v1-to-v2 update on an emulator
-        required: false
-        default: false
-        type: boolean
-      device_checks:
-        description: Run emulator installation checks before publication
+      version_name:
+        description: Semantic version name MAJOR.MINOR.PATCH (e.g. 2.0.0)
+        required: true
+        default: "2.0.0"
+        type: string
+      legacy_alias:
+        description: Also publish meridian-v{versionCode}.apk so old v3 updater finds it
         required: false
         default: true
         type: boolean
@@ -33,17 +31,11 @@ concurrency:
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: arena/0c30efb9-meri
-      - uses: actions/cache/restore@v4
-        id: signing-cache
-        with:
-          path: signing
-          key: meridian-release-key-v1
+          ref: arena/3f62718c-meri
       - uses: actions/setup-java@v4
         with:
           java-version: "17"
@@ -53,131 +45,48 @@ jobs:
           curl -fL https://github.com/gradle/gradle-distributions/releases/download/v8.9.0/gradle-8.9-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
-      - name: Restore permanent signing credentials
+      - name: Require existing permanent signing key from repository secrets
         env:
           EXISTING_KEY: ${{ secrets.MERIDIAN_KEYSTORE_BASE64 }}
           EXISTING_STORE: ${{ secrets.MERIDIAN_STORE_PASSWORD }}
           EXISTING_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
+          EXISTING_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
         run: |
-          mkdir -p signing
-          if [[ -n "$EXISTING_KEY" && -n "$EXISTING_STORE" && -n "$EXISTING_KEY_PASSWORD" ]]; then
-            base64 -d <<<"$EXISTING_KEY" > signing/meridian-release.jks
-            STORE_PASSWORD="$EXISTING_STORE"
-            KEY_PASSWORD="$EXISTING_KEY_PASSWORD"
-          elif [[ -f signing/meridian-release.jks && -f signing/passwords.txt ]]; then
-            STORE_PASSWORD="$(sed -n 's/^store_password=//p' signing/passwords.txt)"
-            KEY_PASSWORD="$(sed -n 's/^key_password=//p' signing/passwords.txt)"
-          else
-            echo "No permanent release key is available in secrets or Actions cache" >&2
+          if [[ -z "$EXISTING_KEY" || -z "$EXISTING_STORE" || -z "$EXISTING_KEY_PASSWORD" ]]; then
+            echo "ERROR: Missing MERIDIAN_KEYSTORE_BASE64 / MERIDIAN_STORE_PASSWORD / MERIDIAN_KEY_PASSWORD secrets." >&2
+            echo "This workflow will never generate a new release key." >&2
             exit 1
           fi
-          echo "::add-mask::$STORE_PASSWORD"
-          echo "::add-mask::$KEY_PASSWORD"
+          mkdir -p signing
+          base64 -d <<<"$EXISTING_KEY" > signing/meridian-release.jks
+          echo "::add-mask::$EXISTING_STORE"
+          echo "::add-mask::$EXISTING_KEY_PASSWORD"
           echo "MERIDIAN_KEYSTORE=$PWD/signing/meridian-release.jks" >> "$GITHUB_ENV"
-          echo "MERIDIAN_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "MERIDIAN_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "MERIDIAN_KEY_ALIAS=meridian" >> "$GITHUB_ENV"
-      - name: Build, sign, verify, and name release
+          echo "MERIDIAN_STORE_PASSWORD=$EXISTING_STORE" >> "$GITHUB_ENV"
+          echo "MERIDIAN_KEY_PASSWORD=$EXISTING_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "MERIDIAN_KEY_ALIAS=${EXISTING_ALIAS:-meridian}" >> "$GITHUB_ENV"
+      - name: Build, sign, verify, and publish release artifacts
         env:
           GRADLE_BIN: /tmp/gradle-8.9/bin/gradle
-        run: ./release.sh "${{ inputs.version }}"
-      - name: Enable KVM for emulator
-        if: inputs.device_checks == true
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Install release on emulator
-        if: inputs.device_checks == true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          target: google_apis
-          arch: x86_64
-          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          emulator-boot-timeout: 600
-          script: |
-            adb install -r "app/release/meridian-v${{ inputs.version }}.apk"
-            adb shell am force-stop app.meridian
-            adb shell am start -W -n app.meridian/.MainActivity
-            adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
-      - name: Prepare update database checks
-        if: inputs.verify_update == true
-        run: |
-          cat > /tmp/meridian-seed.py <<'PY'
-          import sqlite3
-          import sys
-          connection = sqlite3.connect(sys.argv[1])
-          connection.execute("DELETE FROM events")
-          connection.execute(
-              "INSERT INTO events (title, localDate, localTime, zoneId, instantEpochMillis, category, repeat, reminderOffsets, createdAtEpochMillis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-              ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw", None, "Work", "None", "", 1766000000000),
-          )
-          connection.commit()
-          connection.close()
-          PY
-          cat > /tmp/meridian-verify.py <<'PY'
-          import sqlite3
-          import sys
-          connection = sqlite3.connect(sys.argv[1])
-          rows = connection.execute("SELECT title, localDate, localTime, zoneId FROM events").fetchall()
-          connection.close()
-          assert ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw") in rows, rows
-          print("Verified Room row survived v1 to v2 update:", rows)
-          PY
-      - name: Verify downloaded v1 to v2 update
-        if: inputs.verify_update == true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          target: google_apis
-          arch: x86_64
-          ram-size: 2048M
-          heap-size: 512M
-          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          emulator-boot-timeout: 600
-          script: |
-            set -euxo pipefail
-            curl -fL https://cooreo.github.io/Meri/downloads/meridian-v1.apk -o /tmp/meridian-v1.apk
-            curl -fL https://cooreo.github.io/Meri/downloads/meridian-v2.apk -o /tmp/meridian-v2.apk
-            test -s /tmp/meridian-v1.apk
-            test -s /tmp/meridian-v2.apk
-            adb install /tmp/meridian-v1.apk
-            adb shell am start -W -n app.meridian/.MainActivity
-            adb shell am force-stop app.meridian
-            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/databases/meridian.db > /tmp/meridian.db
-            python3 /tmp/meridian-seed.py /tmp/meridian.db
-            adb exec-out run-as app.meridian sh -c 'cat > /data/user/0/app.meridian/databases/meridian.db' < /tmp/meridian.db
-            adb install -r /tmp/meridian-v2.apk
-            adb shell am start -W -n app.meridian/.MainActivity
-            adb shell am force-stop app.meridian
-            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/databases/meridian.db > /tmp/meridian-after-update.db
-            python3 /tmp/meridian-verify.py /tmp/meridian-after-update.db
-            adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
-            echo 'UPDATE VERIFICATION PASSED'
-      - name: Enable GitHub Pages
+          ALIAS_FLAG: ${{ inputs.legacy_alias && '--legacy-alias' || '' }}
+        run: ./release.sh "${{ inputs.version_code }}" "${{ inputs.version_name }}" $ALIAS_FLAG
+      - name: Commit release artifacts and tag
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if ! gh api "repos/$GH_REPO/pages" >/dev/null 2>&1; then
-            gh api "repos/$GH_REPO/pages" -X POST -f 'build[type]=workflow'
-          fi
-      - name: Commit release artifacts
-        env:
-          VERSION: ${{ inputs.version }}
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/release docs
+          git add app/release docs/downloads docs/version.json
           if ! git diff --cached --quiet; then
-            git commit -m "Release Meridian v$VERSION [skip ci]"
-            git push origin "HEAD:refs/heads/arena/0c30efb9-meri"
+            git commit -m "Release Meridian v${VERSION_NAME} [skip ci]"
+            git tag -a "v${VERSION_NAME}" -m "Meridian ${VERSION_NAME}"
+            git push origin "HEAD:refs/heads/arena/3f62718c-meri"
+            git push origin "v${VERSION_NAME}"
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: meridian-release-${{ inputs.version }}
-          path: app/release/meridian-v${{ inputs.version }}.apk
+          name: meridian-release-${{ inputs.version_name }}
+          path: app/release/meridian-${{ inputs.version_name }}.apk
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

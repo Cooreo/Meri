@@ -2,7 +2,10 @@ name: verify
 
 on:
   push:
-    branches: ["arena/0c30efb9-meri"]
+    branches: ["arena/3f62718c-meri"]
+    paths-ignore:
+      - "docs/screenshots/**"
+      - "PROGRESS.md"
   workflow_dispatch:
 
 permissions:
@@ -22,12 +25,12 @@ jobs:
           curl -fL https://github.com/gradle/gradle-distributions/releases/download/v8.9.0/gradle-8.9-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
-      - name: Unit tests and debug build
-        run: gradle testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Unit tests and debug build (unsigned/debug only)
+        run: gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: meridian-test-reports
+          name: meridian-debug-artifacts
           path: |
             app/build/reports/tests/
             app/build/outputs/apk/debug/

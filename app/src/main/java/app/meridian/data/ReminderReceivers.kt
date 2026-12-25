@@ -26,6 +26,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 withContext(kotlinx.coroutines.Dispatchers.Main) {
                     showNotification(context, event)
                     ReminderScheduler(context, Clock.systemDefaultZone()).schedule(event)
+                    app.meridian.widget.NextEventWidget.refreshAll(context)
                 }
             } finally {
                 pendingResult.finish()

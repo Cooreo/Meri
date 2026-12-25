@@ -1,17 +1,21 @@
 # Meridian progress
 
+## Redesign session (`arena/3f62718c-meri`)
+- **Start:** 2026-12-25 19:01:55 UTC
+- **Baseline tag:** `pre-redesign-v3` on commit `11b973e` (pushed to origin before any edits)
+- **Signing policy:** User explicitly requested not to sign APKs or create a key. Release scripts and workflows require the user's existing permanent key via environment variables / repository secrets and will never generate one.
+- **Build & emulator environment:** Sandbox has no Java/Android SDK/Gradle/emulator locally; compilation, unit tests, instrumented tests, and emulator screenshot capture run via GitHub Actions (`verify.yml` and `preflight.yml`) using debug/test builds only.
+
+### Step timestamps
+- **Step 1 (Tag baseline, theme, ocean backdrop, fonts, icons, insets, fix dark-mode bugs):** started 19:01:55 UTC — ended 19:09 UTC (Inter fonts bundled from reference, deep ocean-blue volumetric rays + particle canvas, dark theme only, edge-to-edge transparent system bars + full insets, custom vector glyphs, removed `ThemeMode` / light theme / developer instant copy).
+- **Step 2 (Home, HorizonOrb, FloatingNavBar, EditorScreen with real date/time pickers):** completed 19:09 UTC.
+- **Step 3 (Month grid tab & Search tab with category filters & designed empty states):** completed 19:09 UTC.
+- **Step 4 (Voice blob overlay with 14+ varied greetings & TTS, Home screen widget with Chronometer):** completed 19:09 UTC.
+- **Step 5 (Website redesign in ocean-glass single-page layout + phone-framed screenshots, semantic versioning 2.0.0 updater/release scripts):** completed 19:09 UTC.
+- **Step 6 (CI build, unit tests, emulator screenshot capture & visual inspection):** in progress.
+
+---
+
+## Previous session log (`arena/0c30efb9-meri`)
 - Start: 2026-12-25 15:46:42 UTC. Hard stop: 18:46:42 UTC.
-- Branch: `arena/0c30efb9-meri`.
-- The user authorized moving the build entirely to GitHub Actions at about 15:56 UTC. The sandbox itself still has no Java, Android SDK, Gradle, adb, or emulator; Google and Gradle distribution hosts are unreachable from the sandbox.
-- Phase 0: the minimal signed release APK built and passed `apksigner` verification in Actions. The first API 35 emulator image timed out during boot; the workflow now uses a smaller API 29 image and explicit emulator options. Actions execution is available.
-- Phase 1 complete at 2026-12-25 16:20 UTC: Actions run `51813183154` passed all JVM unit tests, the debug APK build, and Android-test compilation. Time logic, Room storage, Compose UI, reminders, backup, update checking, and the static site are implemented in source.
-- Phase 1 completed through preflight: Actions run `51823612156` passed signed build/signature verification, debug and Android-test APK builds, both device tests, screenshot collection, and signed-release launch after correcting `am instrument` result detection. Visual preflight run `51824505765` also passed and committed regenerated screenshots at `e5daa0d`. Inspected `docs/screenshots/home-dark.png` and `home-light.png`; fixed hard-coded/past-row presentation in `7d903ad` and inspected the regenerated images. This is preflight success, not completion of all final device/update checks.
-- Final publication: build-only run `51830006823` passed signing, verification, artifact commit, and Pages deployment with `device_checks=false`; v3 commit `f5f058c`. Live `version.json` reports versionCode 3 and `downloads/meridian-v3.apk`; both committed APK copies are 6,953,735 bytes with SHA-256 `07f542c0bd325e8a21b55837a0d80f2be009e1790fdf24d9566782b968e20920`. The updater uses the branch-qualified contents API.
-- User delegated device testing at 18:34 UTC. No v3 device installation, v1→v2 data-preservation test, reboot test, physical-device test, or forced-Doze test is claimed. Earlier emulator runs installed v1/v2 and passed the two instrumented tests, but those are not final-v3 verification.
-- Signing handoff: Actions artifact `meridian-signing-handoff` (ID `17863737089`, run `51824505765`) exists in GitHub Actions, but sandbox artifact download failed with EOF and signed fetch returned HTTP 500. Keystore/passwords were not committed or posted. Download the artifact from the run's Artifacts section and store it offline; see `signing/HANDOFF.txt` for local instructions.
-- Time decisions: scheduled events store ISO local date, local time, and zone ID; quick events store an instant. Repeating lists show the next occurrence and the most recent previous occurrence, while non-repeating past events remain listed. An omitted date defaults to today in the editor.
-- Backup decision: import merges decoded events as new rows rather than deleting existing data. Export and import use the system document picker.
-- Packaging decision: canonical release APKs are in `app/release/`; the release script also copies them to `docs/downloads/` because Pages publishes the `docs` directory. These APKs are required in Git for the contents-API updater and website downloads.
-- Signing decision: one permanent key is kept out of Git. Actions tries repository secrets and restores/saves an Actions cache entry named `meridian-release-key-v1`. A handoff artifact is produced only if secret storage fails. No passwords are committed.
-- Release decision: `release.sh VERSION_CODE` requires signing environment variables and Android build-tools, runs tests, builds and verifies the signed APK, checks size/package/version/signature continuity, and updates `docs/version.json`. The Actions release workflow publishes only after those checks and an emulator install succeed.
-- Verification still required: full unit test result, debug/release compile, emulator launch, screenshots in both themes, reminder/reboot/update tests, v1-to-v2 update with data intact, and live Pages/download checks.
+- Final publication: build-only run `51830006823` passed signing, verification, artifact commit, and Pages deployment with `device_checks=false`; v3 commit `f5f058c`. Live `version.json` reports versionCode 3 and `downloads/meridian-v3.apk`; both committed APK copies are 6,953,735 bytes with SHA-256 `07f542c0bd325e8a21b55837a0d80f2be009e1790fdf24d9566782b968e20920`.

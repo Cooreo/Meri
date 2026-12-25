@@ -3,33 +3,212 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Meridian is a small Android calendar for important events.">
-  <title>Meridian</title>
+  <meta name="description" content="Meridian — an exact, offline Android calendar for important events with live countdowns, month view, search, voice greetings, and a home screen widget.">
+  <title>Meridian · Important events, kept exact</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-<header>
-  <strong>Meridian</strong>
-  <nav aria-label="Main navigation">
-    <a href="index.html" aria-current="page">Home</a>
-    <a href="features.html">Features and design</a>
-    <a href="download.html">Download</a>
-  </nav>
-</header>
-<main>
-  <h1>Important events, kept exact.</h1>
-  <p class="lede">Meridian is a small Android calendar for the events that matter. It keeps local time through daylight saving changes, reminds you without an account, and works offline.</p>
-  <a class="button" href="download.html">Download for Android</a>
-  <h2>One precise view</h2>
-  <p>The filling bar shows the next event and the time remaining. Upcoming and past events stay separate, and every event can be edited or deleted with undo.</p>
-  <div class="screenshots">
-    <figure><img src="screenshots/home-dark.png" alt="Meridian dark theme with the next event and upcoming events"><figcaption>Dark theme · next event and progress</figcaption></figure>
-    <figure><img src="screenshots/home-light.png" alt="Meridian light theme with the next event and upcoming events"><figcaption>Light theme · the same quiet layout</figcaption></figure>
-  </div>
-  <hr class="rule">
-  <p class="quiet">No accounts, analytics, or ads. Android only.</p>
-</main>
-<footer>Meridian · a precision instrument for important events</footer>
+  <div class="ocean-rays" aria-hidden="true"></div>
+  <canvas id="particles" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span>Meridian</a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#screens">Screens</a>
+        <a href="#how">How it works</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <h1>Time, kept in clear sight.</h1>
+          <p class="hero-lede">Meridian tracks important events, deadlines, and quick countdowns on Android — with exact local time across daylight saving changes, a liquid countdown orb, voice greetings, and zero accounts.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#download">See install steps</a>
+            <a class="btn btn-glass" href="#how">How it works</a>
+          </div>
+        </div>
+        <div class="hero-orb-wrap" aria-hidden="true">
+          <div class="hero-orb-glow"></div>
+          <div class="hero-orb">
+            <div class="orb-liquid"></div>
+            <div class="orb-readout">
+              <div class="orb-event">Product launch</div>
+              <div class="orb-time" id="hero-countdown">3:42:18</div>
+              <div class="orb-meta">58% elapsed</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <h2 class="section-title">Built around what matters.</h2>
+        <p class="section-lede">No clutter, no feeds, no cloud sign-in. Just every important date filling cleanly toward the moment it arrives.</p>
+        <div class="bento">
+          <article class="glass card span-7">
+            <div class="card-icon" aria-hidden="true">◐</div>
+            <h3>Live liquid orb &amp; progress rows</h3>
+            <p>The centerpiece orb fills from creation (or previous occurrence for repeating events) to the event instant. Inside the final 24 hours it ticks live as hours, minutes, and seconds.</p>
+            <div class="pill-strip">
+              <span class="mini-pill">+30 sec</span>
+              <span class="mini-pill">+10 min</span>
+              <span class="mini-pill">+2 days</span>
+            </div>
+          </article>
+          <article class="glass card span-5">
+            <div class="card-icon" aria-hidden="true">◷</div>
+            <h3>Exact local time</h3>
+            <p>Scheduled events store their local date, time, and time-zone ID so daylight saving shifts never move your appointments. Month-end and leap-day repeats fall back safely.</p>
+          </article>
+          <article class="glass card span-6">
+            <div class="card-icon" aria-hidden="true">▦</div>
+            <h3>Month grid &amp; instant search</h3>
+            <p>Browse a clean month grid with category dots — tap any day to inspect its events or schedule a new one right there. Filter anytime by title or category.</p>
+          </article>
+          <article class="glass card span-6">
+            <div class="card-icon" aria-hidden="true">◉</div>
+            <h3>Voice greeting blob</h3>
+            <p>On a fresh launch, an animated fluid blob reacts to speech and speaks one short line with subtitles using Android TextToSpeech. Tap anywhere to skip; mute or disable anytime.</p>
+          </article>
+          <article class="glass card span-12">
+            <div class="card-icon" aria-hidden="true">⬡</div>
+            <h3>Reminders, widget &amp; JSON backup</h3>
+            <p>Exact alarms reschedule after reboot, clock changes, time-zone changes, and app updates. Add the matching home screen widget with a live Chronometer in the final 24 hours, and export or merge JSON backups via the Android file picker.</p>
+            <div class="pill-strip">
+              <span class="mini-pill">No account</span>
+              <span class="mini-pill">Works offline</span>
+              <span class="mini-pill">No analytics</span>
+              <span class="mini-pill">Android 8.0+</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="container">
+        <h2 class="section-title">Inside Meridian.</h2>
+        <p class="section-lede">Captured directly from an Android emulator at phone proportions.</p>
+        <div class="screens-grid">
+          <figure class="phone-shot">
+            <div class="phone-frame"><img src="screenshots/home.png" alt="Meridian home screen with liquid orb and upcoming event rows" loading="lazy"></div>
+            <figcaption>Home &amp; live orb</figcaption>
+          </figure>
+          <figure class="phone-shot">
+            <div class="phone-frame"><img src="screenshots/month.png" alt="Meridian month grid with category dots" loading="lazy"></div>
+            <figcaption>Month grid</figcaption>
+          </figure>
+          <figure class="phone-shot">
+            <div class="phone-frame"><img src="screenshots/search.png" alt="Meridian search screen with category filters" loading="lazy"></div>
+            <figcaption>Search &amp; filters</figcaption>
+          </figure>
+          <figure class="phone-shot">
+            <div class="phone-frame"><img src="screenshots/editor.png" alt="Meridian add event screen with date and time pickers" loading="lazy"></div>
+            <figcaption>Add &amp; edit event</figcaption>
+          </figure>
+          <figure class="phone-shot">
+            <div class="phone-frame"><img src="screenshots/voice-blob.png" alt="Meridian full-screen animated voice greeting blob with subtitles" loading="lazy"></div>
+            <figcaption>Voice blob greeting</figcaption>
+          </figure>
+          <figure class="phone-shot">
+            <div class="phone-frame"><img src="screenshots/settings.png" alt="Meridian settings screen with voice, backup, and update controls" loading="lazy"></div>
+            <figcaption>Settings</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="container">
+        <h2 class="section-title">How it works</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">01</span>
+            <div>
+              <h3>Add an event or quick countdown</h3>
+              <p>Tap the raised + button for exact date and time pickers, categories, repeat rules, and reminders — or hit +30s, +10m, or +2d right from Home.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num">02</span>
+            <div>
+              <h3>Watch the horizon fill</h3>
+              <p>The liquid orb tracks the very next event with live hours, minutes, and seconds in the final 24 hours. Upcoming rows fill alongside it.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num">03</span>
+            <div>
+              <h3>Stay reminded, privately</h3>
+              <p>Local alarms fire on time and survive reboots and updates. Export a JSON backup whenever you want; nothing ever leaves your phone.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="container download-wrap">
+        <div class="glass download-card">
+          <h2>Get Meridian for Android</h2>
+          <p class="download-meta" id="download-meta">v3 · Android 8.0+</p>
+          <div class="hash-pill" id="download-hash">SHA-256: 07f542c0bd325e8a21b55837a0d80f2be009e1790fdf24d9566782b968e20920</div>
+          <a class="btn btn-white" data-apk-download href="downloads/meridian-v3.apk">Download Meridian v3</a>
+          <ol class="install-steps">
+            <li><span class="install-badge">1</span><span><strong>Allow</strong> installs from this source in Android settings.</span></li>
+            <li><span class="install-badge">2</span><span><strong>Open</strong> the downloaded APK from your downloads.</span></li>
+            <li><span class="install-badge">3</span><span><strong>Confirm</strong> “Install Meridian”.</span></li>
+            <li><span class="install-badge">4</span><span><strong>Launch</strong> Meridian — all data stays on your device.</span></li>
+          </ol>
+          <p class="download-note" id="download-status">Sideloaded APK — no Play Store, no account required. Updates install over the existing app when signed with the same release key.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <h2 class="section-title">Questions</h2>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Do I need an account or internet?</summary>
+            <p>No. Meridian is completely local — events, reminders, settings, backups, and the voice greeting all run on your device. The only outbound request is the optional update check.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do events shift when daylight saving time changes?</summary>
+            <p>No. Scheduled events save their local date, local time, and time-zone ID, so an event at 09:00 stays at 09:00 across DST transitions.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do reminders survive reboots and updates?</summary>
+            <p>Meridian listens for boot completion, package replacement, clock changes, and time-zone changes to reschedule every active alarm automatically.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How does the voice greeting work?</summary>
+            <p>On a fresh launch, Meridian checks if an event is within 24 hours and speaks a short line with subtitles using Android TextToSpeech. If no voice is available or you mute it, subtitles still display. You can also turn it off or change “Boss” in Settings.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do backups and updates work?</summary>
+            <p>Export or import JSON backups from Settings using the Android file picker. Imports merge safely without wiping existing events. In-app update checks compare semantic versions numerically (so 2.10.0 is newer than 2.9.0) and verify package name and signature before opening the installer.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Meridian · Exact offline calendar for Android</span>
+      <span>No accounts · No tracking · Dark theme only</span>
+    </div>
+  </footer>
 </body>
 </html>

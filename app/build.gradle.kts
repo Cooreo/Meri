@@ -9,14 +9,19 @@ android {
     namespace = "app.meridian"
     compileSdk = 35
 
-    val meridianVersion = providers.gradleProperty("meridianVersion").orNull?.toIntOrNull() ?: 1
+    val legacyVersion = providers.gradleProperty("meridianVersion").orNull?.toIntOrNull()
+    val meridianVersionCode = providers.gradleProperty("meridianVersionCode").orNull?.toIntOrNull()
+        ?: legacyVersion
+        ?: 4
+    val meridianVersionName = providers.gradleProperty("meridianVersionName").orNull
+        ?: "2.0.0"
 
     defaultConfig {
         applicationId = "app.meridian"
         minSdk = 26
         targetSdk = 35
-        versionCode = meridianVersion
-        versionName = meridianVersion.toString()
+        versionCode = meridianVersionCode
+        versionName = meridianVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -47,6 +52,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -84,8 +90,11 @@ dependencies {
     testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 
+    androidTestImplementation(platform("androidx.compose:compose-bom:$composeBom"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
