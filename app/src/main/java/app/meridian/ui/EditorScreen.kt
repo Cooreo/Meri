@@ -235,7 +235,7 @@ fun EditorScreen(
             }
             if (event != null) {
                 TextButton(onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.platform.HapticFeedbackType.LongPress)
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                     onDelete(event)
                 }) {
                     Text("Delete", style = MaterialTheme.typography.labelLarge)

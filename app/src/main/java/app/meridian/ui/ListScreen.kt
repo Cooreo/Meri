@@ -60,7 +60,7 @@ fun ListScreen(
     } == true
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(top?.event?.id, top?.start, topCompleted) {
-        if (topCompleted) haptic.performHapticFeedback(androidx.compose.ui.platform.HapticFeedbackType.LongPress)
+        if (topCompleted) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
     }
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(state.notice) {

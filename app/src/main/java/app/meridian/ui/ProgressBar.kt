@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -141,11 +142,10 @@ private fun ClippedCopy(fraction: Float, left: Boolean, content: @Composable () 
             .drawWithContent {
                 val edge = size.width * fraction.coerceIn(0f, 1f)
                 if (left) {
-                    drawContext.canvas.clipRect(0f, 0f, edge, size.height)
+                    clipRect(0f, 0f, edge, size.height) { drawContent() }
                 } else {
-                    drawContext.canvas.clipRect(edge, 0f, size.width, size.height)
+                    clipRect(edge, 0f, size.width, size.height) { drawContent() }
                 }
-                drawContent()
             }
     ) {
         content()
