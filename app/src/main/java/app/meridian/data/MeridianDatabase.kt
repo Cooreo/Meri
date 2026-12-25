@@ -26,6 +26,7 @@ abstract class MeridianDatabase : RoomDatabase() {
     }
 }
 
+@androidx.room.Dao
 interface EventDao {
     @androidx.room.Query("SELECT * FROM events ORDER BY createdAtEpochMillis ASC")
     fun observeAll(): Flow<List<EventEntity>>
