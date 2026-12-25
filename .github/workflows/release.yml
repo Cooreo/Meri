@@ -94,6 +94,30 @@ jobs:
             adb shell am force-stop app.meridian
             adb shell am start -W -n app.meridian/.MainActivity
             adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
+      - name: Prepare update database checks
+        if: inputs.verify_update == true
+        run: |
+          cat > /tmp/meridian-seed.py <<'PY'
+          import sqlite3
+          import sys
+          connection = sqlite3.connect(sys.argv[1])
+          connection.execute("DELETE FROM events")
+          connection.execute(
+              "INSERT INTO events (title, localDate, localTime, zoneId, instantEpochMillis, category, repeat, reminderOffsets, createdAtEpochMillis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw", None, "Work", "None", "", 1766000000000),
+          )
+          connection.commit()
+          connection.close()
+          PY
+          cat > /tmp/meridian-verify.py <<'PY'
+          import sqlite3
+          import sys
+          connection = sqlite3.connect(sys.argv[1])
+          rows = connection.execute("SELECT title, localDate, localTime, zoneId FROM events").fetchall()
+          connection.close()
+          assert ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw") in rows, rows
+          print("Verified Room row survived v1 to v2 update:", rows)
+          PY
       - name: Verify downloaded v1 to v2 update
         if: inputs.verify_update == true
         uses: reactivecircus/android-emulator-runner@v2
@@ -115,32 +139,13 @@ jobs:
             adb shell am start -W -n app.meridian/.MainActivity
             adb shell am force-stop app.meridian
             adb exec-out run-as app.meridian cat /data/user/0/app.meridian/databases/meridian.db > /tmp/meridian.db
-            python3 - /tmp/meridian.db <<'PY'
-            import sqlite3
-            import sys
-            connection = sqlite3.connect(sys.argv[1])
-            connection.execute("DELETE FROM events")
-            connection.execute(
-                "INSERT INTO events (title, localDate, localTime, zoneId, instantEpochMillis, category, repeat, reminderOffsets, createdAtEpochMillis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw", None, "Work", "None", "", 1766000000000),
-            )
-            connection.commit()
-            connection.close()
-            PY
+            python3 /tmp/meridian-seed.py /tmp/meridian.db
             adb exec-out run-as app.meridian sh -c 'cat > /data/user/0/app.meridian/databases/meridian.db' < /tmp/meridian.db
             adb install -r /tmp/meridian-v2.apk
             adb shell am start -W -n app.meridian/.MainActivity
             adb shell am force-stop app.meridian
             adb exec-out run-as app.meridian cat /data/user/0/app.meridian/databases/meridian.db > /tmp/meridian-after-update.db
-            python3 - /tmp/meridian-after-update.db <<'PY'
-            import sqlite3
-            import sys
-            connection = sqlite3.connect(sys.argv[1])
-            rows = connection.execute("SELECT title, localDate, localTime, zoneId FROM events").fetchall()
-            connection.close()
-            assert ("Update survivor", "2026-12-26", "10:00", "Europe/Warsaw") in rows, rows
-            print("Verified Room row survived v1 to v2 update:", rows)
-            PY
+            python3 /tmp/meridian-verify.py /tmp/meridian-after-update.db
             adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
             echo 'UPDATE VERIFICATION PASSED'
       - name: Enable GitHub Pages
