@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -110,8 +111,8 @@ class MeridianInstrumentedTest {
         composeRule.onNodeWithContentDescription("Settings").performClick()
         waitAndSave("settings.png", 800)
 
-        // Preview Voice Blob directly from Settings (uses live "Product launch" event within 24h)
-        composeRule.onNodeWithText("Preview greeting").performClick()
+        // Preview Voice Blob directly from Settings (scroll into view first on shorter screens)
+        composeRule.onNodeWithText("Preview greeting").performScrollTo().performClick()
         waitAndSave("voice-blob.png", 950)
 
         // Tap center to dismiss overlay
@@ -210,11 +211,25 @@ class MeridianInstrumentedTest {
 
     private fun saveScreen(filename: String) {
         val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val bitmap: Bitmap = uiAutomation.takeScreenshot()
+        var bitmap: Bitmap? = null
+        repeat(4) {
+            if (bitmap == null) {
+                bitmap = runCatching { uiAutomation.takeScreenshot() }.getOrNull()
+                if (bitmap == null) Thread.sleep(250)
+            }
+        }
+        val finalBitmap = bitmap ?: run {
+            var activity: MainActivity? = null
+            composeRule.activityRule.scenario.onActivity { activity = it }
+            val view = activity!!.window.decorView
+            Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { bmp ->
+                view.draw(android.graphics.Canvas(bmp))
+            }
+        }
         val directory = File(context.filesDir, "screenshots")
         directory.mkdirs()
         File(directory, filename).outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            finalBitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 }
