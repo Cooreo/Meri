@@ -178,14 +178,15 @@ class MeridianInstrumentedTest {
         composeRule.onNodeWithContentDescription("Event title").performTextInput("Team offsite")
         Thread.sleep(250)
         composeRule.onNodeWithText("Save").performClick()
+        Thread.sleep(500)
+        // Return to Home tab (editor was opened from Settings) and confirm custom event is saved & visible
+        composeRule.onNodeWithContentDescription("Home").performClick()
         composeRule.waitUntil(timeoutMillis = 6_000) {
             runCatching {
                 composeRule.onNodeWithText("Team offsite").fetchSemanticsNode()
                 true
             }.getOrDefault(false)
         }
-        Thread.sleep(400)
-        composeRule.onNodeWithContentDescription("Home").performClick()
         Thread.sleep(400)
 
         runBlocking { MeridianDatabase.get(context).eventDao().clear() }

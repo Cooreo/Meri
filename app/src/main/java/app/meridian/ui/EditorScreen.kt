@@ -224,9 +224,10 @@ fun EditorScreen(
                     color = c.text1
                 )
                 Text(
-                    text = if (draft.instantEpochMillis != null) "Quick countdown" else "Exact date and local time",
+                    text = if (draft.instantEpochMillis != null) "Quick countdown" else "Local date & time",
                     style = MeridianType.secondary,
-                    color = c.text2
+                    color = c.text2,
+                    maxLines = 1
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -489,8 +490,9 @@ private fun CalendarPickerDialog(
             ) {
                 Text(
                     text = monthTitle,
-                    style = MeridianType.section,
+                    style = MeridianType.section.copy(fontSize = 19.sp, lineHeight = 24.sp),
                     color = c.text1,
+                    maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
                 GlassIconButton(

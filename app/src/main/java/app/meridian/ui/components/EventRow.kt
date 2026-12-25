@@ -159,33 +159,36 @@ fun GlassEventRow(
 
             Spacer(Modifier.height(5.dp))
 
-            // Middle line: date + repeat + category / % filled
+            // Middle line: date + repeat + % filled (never collides on narrow screens)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Spacer(Modifier.width(20.dp))
+                val dateRepeat = buildString {
+                    append(EventTimeLogic.formatCompactDateTime(occurrence.start, now))
+                    if (occurrence.event.repeat != Repeat.None) {
+                        append(" · ")
+                        append(occurrence.event.repeat.label)
+                    }
+                }
                 Text(
-                    text = EventTimeLogic.formatCompactDateTime(occurrence.start, now),
+                    text = dateRepeat,
                     style = MeridianType.caption,
                     color = if (isPast) c.text3 else c.text2,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                if (occurrence.event.repeat != Repeat.None) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "· ${occurrence.event.repeat.label}",
-                        style = MeridianType.tab,
-                        color = c.accentBright.copy(alpha = if (isPast) 0.55f else 0.92f),
-                        maxLines = 1
-                    )
-                }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (isPast) occurrence.event.category.label else "$pct% · ${occurrence.event.category.label}",
+                    text = when {
+                        isPast -> occurrence.event.category.label
+                        occurrence.event.repeat != Repeat.None -> "$pct%"
+                        else -> "$pct% · ${occurrence.event.category.label}"
+                    },
                     style = MeridianType.tab,
-                    color = if (isPast) c.text3.copy(alpha = 0.72f) else c.text2,
+                    color = if (isPast) c.text3.copy(alpha = 0.72f) else c.accentBright.copy(alpha = 0.92f),
                     maxLines = 1
                 )
             }
