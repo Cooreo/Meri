@@ -93,8 +93,16 @@ fi
 if (( ALLOW_NEW_KEY == 1 )); then
   echo "NOTE: --allow-new-key specified by owner; skipping legacy APK signature comparison for key rotation."
 else
-  for old in app/release/meridian-*.apk; do
-    [[ -e "$old" ]] || continue
+  CHECK_APKS=()
+  for f in app/release/meridian-[0-9]*.[0-9]*.[0-9]*.apk; do
+    [[ -e "$f" ]] && CHECK_APKS+=("$f")
+  done
+  if (( ${#CHECK_APKS[@]} == 0 )); then
+    for f in app/release/meridian-*.apk; do
+      [[ -e "$f" ]] && CHECK_APKS+=("$f")
+    done
+  fi
+  for old in "${CHECK_APKS[@]}"; do
     if [[ "$(fingerprint "$old")" != "$NEW_FINGERPRINT" ]]; then
       echo "Refusing to publish: release signature differs from $(basename "$old")" >&2
       exit 1

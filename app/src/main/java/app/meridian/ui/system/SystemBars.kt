@@ -13,27 +13,33 @@ import androidx.compose.ui.platform.LocalContext
 
 object SystemBars {
     fun showTransparent(activity: Activity) {
-        val window = activity.window
+        val window = activity.window ?: return
+        // Ensure DecorView is initialized before calling insetsController on API 30+
+        val decorView = window.decorView
         @Suppress("DEPRECATION")
         run {
             window.statusBarColor = Color.TRANSPARENT
             window.navigationBarColor = Color.TRANSPARENT
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.apply {
-                show(WindowInsets.Type.systemBars())
-                systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
-                setSystemBarsAppearance(
-                    0,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                )
+            runCatching { window.setDecorFitsSystemWindows(false) }
+            decorView.post {
+                runCatching {
+                    window.insetsController?.apply {
+                        show(WindowInsets.Type.systemBars())
+                        systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+                        setSystemBarsAppearance(
+                            0,
+                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                        )
+                    }
+                }
             }
         } else {
             @Suppress("DEPRECATION")
             run {
-                window.decorView.systemUiVisibility = (
+                decorView.systemUiVisibility = (
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                         View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                         View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

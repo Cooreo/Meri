@@ -51,6 +51,24 @@ if ! grep -q 'OK (' /tmp/meridian-reminder.txt; then
   done
 fi
 
+# Also verify a fresh default-prefs launch (VoiceBlobOverlay enabled + unmuted) stays alive
+adb shell pm clear app.meridian >/dev/null 2>&1 || true
+adb logcat -c
+adb shell am start -W -n app.meridian/.MainActivity > /tmp/meridian-coldstart.txt 2>&1
+cat /tmp/meridian-coldstart.txt
+sleep 4
+COLD_PID="$(adb shell pidof app.meridian | tr -d '\r\n')"
+adb logcat -d -b crash > /tmp/meridian-crash.txt 2>&1
+cat /tmp/meridian-crash.txt
+if [ -z "$COLD_PID" ] || grep -q 'FATAL EXCEPTION' /tmp/meridian-crash.txt; then
+  echo "::error::COLDSTART CRASH: pid='${COLD_PID}'"
+  grep -E 'FATAL EXCEPTION|java\.|Caused by:|at app\.meridian' /tmp/meridian-crash.txt | head -n 6 | while IFS= read -r line; do
+    echo "::error::CRASH: ${line:0:350}"
+  done
+  exit 1
+fi
+echo "::notice::Fresh default-prefs cold start alive (pid=${COLD_PID})"
+
 if [ "$CAP_RC" -ne 0 ] || [ "$REM_RC" -ne 0 ] || ! grep -q 'OK (' /tmp/meridian-capture.txt || ! grep -q 'OK (' /tmp/meridian-reminder.txt; then
   exit 1
 fi
