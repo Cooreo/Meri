@@ -40,6 +40,7 @@ done
 echo "::notice::Captured screenshots:${CAPTURED:- none}"
 ls -lh docs/screenshots
 
+adb shell pm grant app.meridian android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#tenSecondReminderFiresAfterTaskIsRemoved \
   app.meridian.test/androidx.test.runner.AndroidJUnitRunner > /tmp/meridian-reminder.txt 2>&1
 REM_RC=$?

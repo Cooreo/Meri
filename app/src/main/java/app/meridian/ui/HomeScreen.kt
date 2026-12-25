@@ -27,6 +27,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.meridian.UiState
 import app.meridian.data.EventEntity
 import app.meridian.domain.EventTimeLogic
@@ -95,9 +96,9 @@ fun HomeScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = greeting,
-                        style = MeridianType.title,
+                        style = MeridianType.title.copy(fontSize = 25.sp, lineHeight = 29.sp),
                         color = c.text1,
-                        maxLines = 2
+                        maxLines = 3
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
