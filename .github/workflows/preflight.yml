@@ -121,7 +121,7 @@ jobs:
             adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             echo 'EMULATOR: capturing both themes'
             adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#captureRealScreensInBothThemes app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-capture-tests.txt
-            grep -q 'INSTRUMENTATION_CODE: 0' /tmp/meridian-capture-tests.txt
+            grep -q 'OK (' /tmp/meridian-capture-tests.txt
             echo 'EMULATOR: collecting screenshots'
             mkdir -p docs/screenshots
             adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-dark.png > docs/screenshots/home-dark.png
@@ -130,7 +130,7 @@ jobs:
             test -s docs/screenshots/home-light.png
             echo 'EMULATOR: running 10-second reminder test'
             adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#tenSecondReminderFiresAfterTaskIsRemoved app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-reminder-test.txt
-            grep -q 'INSTRUMENTATION_CODE: 0' /tmp/meridian-reminder-test.txt
+            grep -q 'OK (' /tmp/meridian-reminder-test.txt
             echo 'EMULATOR: installing signed release'
             adb uninstall app.meridian
             adb install -r app/release/meridian-preflight.apk
