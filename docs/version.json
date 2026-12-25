@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "2.1.0",
-  "apk": "downloads/meridian-2.1.0.apk",
-  "sizeBytes": 7135515,
-  "sha256": "5007b852df26331bcbfe4fbfb99ab2a08e2c656c5f263d780d427ca4f191d1e9"
+  "versionCode": 7,
+  "versionName": "2.1.1",
+  "apk": "downloads/meridian-2.1.1.apk",
+  "sizeBytes": 7135551,
+  "sha256": "f1af30aa6959b6e1787b32f56b3a14b73d0030b45831a7a9026b206ec5950723"
 }
