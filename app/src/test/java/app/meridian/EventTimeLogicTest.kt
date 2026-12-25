@@ -101,7 +101,7 @@ class EventTimeLogicTest {
 
     @Test
     fun lastDayUsesHoursMinutesSeconds() {
-        val start = at(2024, 1, 2, 0, 0, 10)
+        val start = at(2024, 1, 1, 0, 0, 10)
         val now = at(2024, 1, 1)
         assertEquals("0:00:10", EventTimeLogic.formatRemaining(start, now))
     }
