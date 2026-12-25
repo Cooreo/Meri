@@ -16,7 +16,12 @@ on:
       legacy_alias:
         description: Also publish meridian-v{versionCode}.apk so old v3 updater finds it
         required: false
-        default: true
+        default: false
+        type: boolean
+      allow_new_key:
+        description: Allow owner-confirmed key rotation vs previous release APKs
+        required: false
+        default: false
         type: boolean
 
 permissions:
@@ -53,12 +58,12 @@ jobs:
           EXISTING_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
         run: |
           if [[ -z "$EXISTING_KEY" || -z "$EXISTING_STORE" || -z "$EXISTING_KEY_PASSWORD" ]]; then
-            echo "ERROR: Missing MERIDIAN_KEYSTORE_BASE64 / MERIDIAN_STORE_PASSWORD / MERIDIAN_KEY_PASSWORD secrets." >&2
+            echo "::error::Missing MERIDIAN_KEYSTORE_BASE64 / MERIDIAN_STORE_PASSWORD / MERIDIAN_KEY_PASSWORD secrets."
             echo "This workflow will never generate a new release key." >&2
             exit 1
           fi
           mkdir -p signing
-          base64 -d <<<"$EXISTING_KEY" > signing/meridian-release.jks
+          python3 -c 'import base64,os; raw="".join(os.environ["EXISTING_KEY"].split()); open("signing/meridian-release.jks","wb").write(base64.b64decode(raw))'
           echo "::add-mask::$EXISTING_STORE"
           echo "::add-mask::$EXISTING_KEY_PASSWORD"
           echo "MERIDIAN_KEYSTORE=$PWD/signing/meridian-release.jks" >> "$GITHUB_ENV"
@@ -69,7 +74,18 @@ jobs:
         env:
           GRADLE_BIN: /tmp/gradle-8.9/bin/gradle
           ALIAS_FLAG: ${{ inputs.legacy_alias && '--legacy-alias' || '' }}
-        run: ./release.sh "${{ inputs.version_code }}" "${{ inputs.version_name }}" $ALIAS_FLAG
+          ROTATE_FLAG: ${{ inputs.allow_new_key && '--allow-new-key' || '' }}
+        run: |
+          set +e
+          ./release.sh "${{ inputs.version_code }}" "${{ inputs.version_name }}" $ALIAS_FLAG $ROTATE_FLAG > /tmp/meridian-release.log 2>&1
+          RC=$?
+          cat /tmp/meridian-release.log
+          if [ "$RC" -ne 0 ]; then
+            grep -E '^e:|ERROR|Refusing|Could not|Exception|FAILED|Usage:' /tmp/meridian-release.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error::${line:0:400}"
+            done
+            exit "$RC"
+          fi
       - name: Commit release artifacts and tag
         env:
           VERSION_NAME: ${{ inputs.version_name }}

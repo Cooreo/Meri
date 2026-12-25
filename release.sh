@@ -88,36 +88,42 @@ if [[ ! "$NEW_FINGERPRINT" =~ ^[0-9a-fA-F]{64}$ ]]; then
   echo "Could not read a valid SHA-256 release certificate fingerprint" >&2
   exit 1
 fi
-for old in app/release/meridian-*.apk; do
-  [[ -e "$old" ]] || continue
-  if [[ "$(fingerprint "$old")" != "$NEW_FINGERPRINT" ]]; then
-    echo "Refusing to publish: release signature differs from $(basename "$old")" >&2
-    exit 1
-  fi
-done
+if (( ALLOW_NEW_KEY == 1 )); then
+  echo "NOTE: --allow-new-key specified by owner; skipping legacy APK signature comparison for key rotation."
+else
+  for old in app/release/meridian-*.apk; do
+    [[ -e "$old" ]] || continue
+    if [[ "$(fingerprint "$old")" != "$NEW_FINGERPRINT" ]]; then
+      echo "Refusing to publish: release signature differs from $(basename "$old")" >&2
+      exit 1
+    fi
+  done
+fi
 
 DEST="app/release/meridian-${VERSION_NAME}.apk"
 DOCS_DEST="docs/downloads/meridian-${VERSION_NAME}.apk"
 cp "$RELEASE_APK" "$DEST"
 cp "$RELEASE_APK" "$DOCS_DEST"
 
+LEGACY_LINE=""
 if (( LEGACY_ALIAS == 1 )); then
   cp "$RELEASE_APK" "app/release/meridian-v${VERSION_CODE}.apk"
   cp "$RELEASE_APK" "docs/downloads/meridian-v${VERSION_CODE}.apk"
+  LEGACY_LINE="  \"legacyApk\": \"downloads/meridian-v${VERSION_CODE}.apk\","
   echo "Also copied legacy updater alias meridian-v${VERSION_CODE}.apk"
 fi
 
 SHA256="$(sha256sum "$DEST" | awk '{print $1}')"
-cat > docs/version.json <<EOF
 {
-  "versionCode": ${VERSION_CODE},
-  "versionName": "${VERSION_NAME}",
-  "apk": "downloads/meridian-${VERSION_NAME}.apk",
-  "legacyApk": "downloads/meridian-v${VERSION_CODE}.apk",
-  "sizeBytes": ${SIZE},
-  "sha256": "${SHA256}"
-}
-EOF
+  echo "{"
+  echo "  \"versionCode\": ${VERSION_CODE},"
+  echo "  \"versionName\": \"${VERSION_NAME}\","
+  echo "  \"apk\": \"downloads/meridian-${VERSION_NAME}.apk\","
+  if [[ -n "$LEGACY_LINE" ]]; then echo "$LEGACY_LINE"; fi
+  echo "  \"sizeBytes\": ${SIZE},"
+  echo "  \"sha256\": \"${SHA256}\""
+  echo "}"
+} > docs/version.json
 
 echo "Release verified: $DEST (versionCode=$VERSION_CODE, versionName=$VERSION_NAME, size=$SIZE, sha256=$SHA256)"
 echo "Create git tag v${VERSION_NAME} after committing."
