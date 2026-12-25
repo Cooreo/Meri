@@ -19,7 +19,11 @@
   - Final `preflight.yml` run `51837682017` **PASSED** (4m59s): unit tests, APKs, `captureAllRedesignScreens` (all 7 PNGs at 320×640), and `tenSecondReminderFiresAfterTaskIsRemoved` all green. Screenshots committed by CI in `3490d4a` and visually inspected.
   - Website updated to exact `1 / 2` phone frame aspect ratio, accurate `+30 sec / +10 min / +2 days` copy, and `6.6 MB` v3 metadata. Removed obsolete `home-dark.png` and `home-light.png`.
 - **Total redesign duration:** 42 minutes (19:01:55 UTC – 19:44 UTC, 2026-12-25).
-- **Release status:** Not signed or tagged as `v2.0.0` yet per user instruction not to create keys or sign APKs. Prepared `release.sh` (`chmod +x`, supports `4 2.0.0 --legacy-alias`) and `.github/workflows/release.yml` for signing with the owner's existing key. Baseline tag `pre-redesign-v3` (`11b973e`) is pushed to `origin`.
+- **Release status (updated 2026-12-25 20:21 UTC):** User generated a new local release keystore and saved it to GitHub Actions secrets (`MERIDIAN_KEYSTORE_BASE64`, `MERIDIAN_STORE_PASSWORD`, `MERIDIAN_KEY_PASSWORD`, `MERIDIAN_KEY_ALIAS`).
+  - Added explicit `--allow-new-key` flag to `release.sh` (default off) and `allow_new_key` input to `.github/workflows/release.yml` (default `false`), plus un-ignored semver release APKs in `.gitignore`.
+  - Release run `51842313555` **PASSED** (3m36s): signed & verified `meridian-2.0.0.apk` (`versionCode=4`, `7,135,511` bytes, SHA-256 `045bc4200f775ca03ac69378aa6889997ab0061c488b4cf9d726d263e1c18d6d`), committed both `app/release/meridian-2.0.0.apk` and `docs/downloads/meridian-2.0.0.apk` (`9ce9e12`), updated `docs/version.json`, tagged `v2.0.0`, and deployed `docs/` to GitHub Pages.
+  - Intentionally published with `legacy_alias=false` so existing `v3` installations (old key) don't prompt an incompatible auto-update; future updates (`2.0.1+`) signed with the new key keep strict signature matching enabled.
+  - Baseline tag `pre-redesign-v3` (`11b973e`) remains untouched on `origin`.
 
 ---
 
