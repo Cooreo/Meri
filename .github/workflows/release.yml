@@ -95,9 +95,9 @@ jobs:
           git add app/release docs/downloads docs/version.json
           if ! git diff --cached --quiet; then
             git commit -m "Release Meridian v${VERSION_NAME} [skip ci]"
-            git tag -a "v${VERSION_NAME}" -m "Meridian ${VERSION_NAME}"
+            git tag -fa "v${VERSION_NAME}" -m "Meridian ${VERSION_NAME}"
             git push origin "HEAD:refs/heads/arena/3f62718c-meri"
-            git push origin "v${VERSION_NAME}"
+            git push origin --force "v${VERSION_NAME}"
           fi
       - uses: actions/upload-artifact@v4
         with:
