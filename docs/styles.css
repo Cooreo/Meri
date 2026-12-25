@@ -492,7 +492,7 @@ section {
 .phone-frame {
   width: 100%;
   max-width: 240px;
-  aspect-ratio: 9 / 19;
+  aspect-ratio: 1 / 2;
   padding: 8px;
   border-radius: 30px;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.20), rgba(10, 20, 42, 0.80));
