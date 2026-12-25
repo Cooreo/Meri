@@ -133,26 +133,44 @@ class MeridianInstrumentedTest {
         composeRule.onNodeWithText("Preview greeting").performClick()
         waitAndSave("voice-blob.png", 1000)
 
-        // Tap center to dismiss overlay
-        InstrumentationRegistry.getInstrumentation().uiAutomation.apply {
-            val d = context.resources.displayMetrics
-            val t = SystemClock.uptimeMillis()
-            val down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, d.widthPixels / 2f, d.heightPixels / 2f, 0)
-            val up = MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, d.widthPixels / 2f, d.heightPixels / 2f, 0)
-            injectInputEvent(down, true)
-            injectInputEvent(up, true)
-            down.recycle()
-            up.recycle()
+        // Tap subtitle prompt to dismiss overlay cleanly
+        runCatching {
+            composeRule.onNodeWithText("Tap anywhere", substring = true).performClick()
         }
-        Thread.sleep(700)
+        Thread.sleep(600)
         runCatching { composeRule.waitForIdle() }
+
+        // Ensure overlay is dismissed before tapping + button
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            runCatching {
+                composeRule.onAllNodes(hasText("Add event"), useUnmergedTree = true)
+                true
+            }.getOrDefault(false) &&
+                runCatching {
+                    composeRule.onNodeWithText("Tap anywhere", substring = true).assertDoesNotExist()
+                    true
+                }.getOrDefault(false)
+        }
+        Thread.sleep(450)
 
         // Add Event Editor
         composeRule.onNodeWithContentDescription("Add event").performClick()
-        waitAndSave("editor.png", 1000)
+        composeRule.waitUntil(timeoutMillis = 6_000) {
+            runCatching {
+                composeRule.onNodeWithContentDescription("Back").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
+        waitAndSave("editor.png", 900)
 
         // Back to home & clear events to capture designed empty state
         composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitUntil(timeoutMillis = 6_000) {
+            runCatching {
+                composeRule.onNodeWithContentDescription("Home").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
         Thread.sleep(400)
         composeRule.onNodeWithContentDescription("Home").performClick()
         Thread.sleep(400)

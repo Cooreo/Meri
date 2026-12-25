@@ -179,7 +179,7 @@ fun MonthScreen(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .aspectRatio(0.95f)
+                                            .aspectRatio(1f)
                                             .padding(2.dp)
                                             .clip(RoundedCornerShape(14.dp))
                                             .then(
@@ -228,7 +228,7 @@ fun MonthScreen(
                                         }
                                     }
                                 } else {
-                                    Box(Modifier.weight(1f).aspectRatio(0.95f))
+                                    Box(Modifier.weight(1f).aspectRatio(1f))
                                 }
                             }
                         }

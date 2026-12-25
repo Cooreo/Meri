@@ -30,7 +30,7 @@ mkdir -p docs/screenshots
 CAPTURED=""
 for img in home.png home-empty.png month.png search.png settings.png voice-blob.png editor.png; do
   adb exec-out run-as app.meridian cat "/data/user/0/app.meridian/files/screenshots/$img" > "docs/screenshots/$img" 2>/dev/null || true
-  if [ ! -s "docs/screenshots/$img" ]; then
+  if [ ! -s "docs/screenshots/$img" ] || ! python3 -c "import sys; d=open(sys.argv[1],'rb').read(8); sys.exit(0 if d==b'\x89PNG\r\n\x1a\n' else 1)" "docs/screenshots/$img"; then
     rm -f "docs/screenshots/$img"
   else
     SZ=$(wc -c < "docs/screenshots/$img" | tr -d ' ')

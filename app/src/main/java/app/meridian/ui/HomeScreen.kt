@@ -1,5 +1,7 @@
 package app.meridian.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.meridian.UiState
 import app.meridian.data.EventEntity
@@ -33,8 +37,10 @@ import app.meridian.ui.components.MeridianGlyph
 import app.meridian.ui.components.MeridianGlyphKind
 import app.meridian.ui.glass.GlassButton
 import app.meridian.ui.glass.GlassCard
-import app.meridian.ui.glass.GlassChip
+import app.meridian.ui.glass.GlassLevel
+import app.meridian.ui.glass.GlassSurface
 import app.meridian.ui.glass.StatChip
+import app.meridian.ui.glass.pressScale
 import app.meridian.ui.theme.Dimens
 import app.meridian.ui.theme.LocalMeridianColors
 import app.meridian.ui.theme.MeridianType
@@ -84,16 +90,16 @@ fun HomeScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = greeting,
                         style = MeridianType.title,
                         color = c.text1,
-                        maxLines = 1
+                        maxLines = 2
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = when {
                             top != null -> "Next: ${top.event.title}"
@@ -300,17 +306,43 @@ private fun QuickAddChip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalMeridianColors.current
-    GlassChip(
-        label = "+$label",
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        leading = {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(Dimens.pill)
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            )
+            .then(pressScale(interaction)),
+        shape = shape,
+        shadow = false,
+        level = GlassLevel.CHIP
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
             MeridianGlyph(
                 kind = MeridianGlyphKind.CLOCK,
                 tint = c.accentBright,
-                size = 15.dp,
+                size = 13.dp,
                 strokeWidth = 1.9.dp
             )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = "+$label",
+                style = MeridianType.secondary.copy(fontWeight = FontWeight.SemiBold),
+                color = c.text1,
+                maxLines = 1,
+                softWrap = false
+            )
         }
-    )
+    }
 }

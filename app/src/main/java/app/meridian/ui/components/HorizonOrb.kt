@@ -335,11 +335,17 @@ fun HorizonOrb(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = remaining,
-                    style = if (isLast24h) {
+                    style = (if (isLast24h) {
                         MeridianType.orbValue
                     } else {
                         MeridianType.orbValue.copy(fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.6).sp)
-                    },
+                    }).copy(
+                        shadow = androidx.compose.ui.graphics.Shadow(
+                            color = Color(0x88000000),
+                            offset = Offset(0f, 3f),
+                            blurRadius = 10f
+                        )
+                    ),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 2

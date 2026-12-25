@@ -73,7 +73,7 @@ fun GlassEventRow(
     val remaining = when {
         completed -> "Now"
         isPast -> "Past"
-        else -> EventTimeLogic.formatRemaining(occurrence.start, now)
+        else -> EventTimeLogic.formatCompactRemaining(occurrence.start, now)
     }
     val dotColor = categoryColor(occurrence.event.category)
     val shape = RoundedCornerShape(Dimens.card)
@@ -94,53 +94,58 @@ fun GlassEventRow(
         shadow = !isPast,
         level = if (isPast) GlassLevel.CHIP else GlassLevel.CARD
     ) {
-        // Interior smooth liquid progress fill
+        // Interior smooth liquid progress wash + slim bottom accent track (no harsh line cutting across text)
         if (!isPast && animatedFill > 0.005f) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(0.dp)
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val fillW = size.width * animatedFill.coerceIn(0f, 1f)
-                    val topColor = if (completed) c.ok.copy(alpha = 0.28f) else dotColor.copy(alpha = 0.26f)
-                    val edgeColor = if (completed) c.ok.copy(alpha = 0.42f) else c.accent.copy(alpha = 0.34f)
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            0f to topColor,
-                            1f to edgeColor,
-                            startX = 0f,
-                            endX = fillW.coerceAtLeast(1f)
-                        ),
-                        size = Size(fillW, size.height)
-                    )
-                    // Bright vertical leading meniscus edge
-                    drawLine(
-                        color = (if (completed) c.ok else c.accentBright).copy(alpha = 0.65f),
-                        start = Offset(fillW, 6.dp.toPx()),
-                        end = Offset(fillW, size.height - 6.dp.toPx()),
-                        strokeWidth = 1.6.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
+            Canvas(Modifier.fillMaxSize()) {
+                val fillW = size.width * animatedFill.coerceIn(0f, 1f)
+                val baseColor = if (completed) c.ok else dotColor
+                val feather = 28.dp.toPx().coerceAtMost(fillW)
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0f to baseColor.copy(alpha = 0.20f),
+                        ((fillW - feather) / fillW.coerceAtLeast(1f)).coerceIn(0f, 1f) to c.accent.copy(alpha = 0.14f),
+                        1f to Color.Transparent,
+                        startX = 0f,
+                        endX = fillW.coerceAtLeast(1f)
+                    ),
+                    size = Size(fillW, size.height)
+                )
+                // Sleek bottom progress bar inside card border
+                val barH = 3.dp.toPx()
+                val padX = 16.dp.toPx()
+                val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.10f),
+                    topLeft = Offset(padX, size.height - barH - 6.dp.toPx()),
+                    size = Size(usableW, barH),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barH, barH)
+                )
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        listOf(baseColor.copy(alpha = 0.90f), c.accentBright.copy(alpha = 0.95f))
+                    ),
+                    topLeft = Offset(padX, size.height - barH - 6.dp.toPx()),
+                    size = Size((usableW * animatedFill.coerceIn(0f, 1f)).coerceAtLeast(barH), barH),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barH, barH)
+                )
             }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(start = 15.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
-                    .size(10.dp)
+                    .size(9.dp)
                     .background(
                         if (isPast) dotColor.copy(alpha = 0.48f) else dotColor,
                         RoundedCornerShape(Dimens.pill)
                     )
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = occurrence.event.title,
@@ -152,18 +157,19 @@ fun GlassEventRow(
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = EventTimeLogic.formatDateTime(occurrence.start),
+                        text = EventTimeLogic.formatCompactDateTime(occurrence.start, now),
                         style = MeridianType.caption,
                         color = if (isPast) c.text3 else c.text2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (occurrence.event.repeat != Repeat.None) {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = occurrence.event.repeat.label,
+                            text = "· ${occurrence.event.repeat.label}",
                             style = MeridianType.tab,
-                            color = c.accentBright.copy(alpha = if (isPast) 0.55f else 0.92f)
+                            color = c.accentBright.copy(alpha = if (isPast) 0.55f else 0.92f),
+                            maxLines = 1
                         )
                     }
                 }

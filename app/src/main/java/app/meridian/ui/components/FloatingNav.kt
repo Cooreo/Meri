@@ -115,7 +115,7 @@ fun FloatingNavBar(
         GlassSurface(
             shape = pillShape,
             level = GlassLevel.PANEL,
-            tint = Color(0xD90E1A30),
+            tint = Color(0xEC0C172B),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)

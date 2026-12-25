@@ -188,6 +188,33 @@ object EventTimeLogic {
         }
     }
 
+    private val compactSameYearFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm")
+
+    fun formatCompactRemaining(start: ZonedDateTime, now: ZonedDateTime): String {
+        val seconds = Duration.between(now.toInstant(), start.toInstant()).seconds
+        if (seconds <= 0) return "Now"
+        if (seconds < 24 * 60 * 60) {
+            val hours = seconds / 3600
+            val minutes = (seconds % 3600) / 60
+            val secs = seconds % 60
+            return "%d:%02d:%02d".format(hours, minutes, secs)
+        }
+        if (seconds < 30L * 24 * 60 * 60) {
+            val days = seconds / (24 * 60 * 60)
+            val hours = (seconds % (24 * 60 * 60)) / 3600
+            return "${days}d ${hours}h"
+        }
+        val period = Period.between(now.toLocalDate(), start.toLocalDate())
+        return when {
+            period.years > 0 -> "${period.years}y ${period.months}mo"
+            period.months > 0 -> "${period.months}mo ${period.days}d"
+            else -> "${period.days}d"
+        }
+    }
+
+    fun formatCompactDateTime(start: ZonedDateTime, now: ZonedDateTime): String =
+        if (start.year == now.year) start.format(compactSameYearFormat) else start.format(dateTimeFormat)
+
     fun formatDateTime(start: ZonedDateTime): String = start.format(dateTimeFormat)
 
     private fun Long.dayLabel() = if (this == 1L) "1 day" else "$this days"
