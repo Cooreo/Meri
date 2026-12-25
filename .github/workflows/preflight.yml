@@ -125,9 +125,17 @@ jobs:
             adb shell am start -W -n app.meridian/.MainActivity
             adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: meridian-screenshots
           path: docs/screenshots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meridian-device-reports
+          path: app/build/reports/androidTests
+          if-no-files-found: ignore
       - name: Commit reviewed screenshots
         run: |
           git config user.name "github-actions[bot]"
