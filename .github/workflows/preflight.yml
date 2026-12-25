@@ -1,8 +1,6 @@
 name: preflight
 
 on:
-  push:
-    branches: ["arena/0c30efb9-meri"]
   workflow_dispatch:
 
 permissions:

@@ -2,8 +2,12 @@
 
 - Start: 2026-12-25 15:46:42 UTC. Hard stop: 18:46:42 UTC.
 - Branch: `arena/0c30efb9-meri`.
-- Phase 0 preflight is in progress. The sandbox has no Java, Android SDK, Gradle, adb, or emulator. GitHub-hosted runners are being used for the Android build and emulator smoke test; direct access to Google and Gradle distribution hosts is unavailable in the sandbox.
-- The release key is generated at build time and is not committed. Signing credentials will be delivered separately from the repository.
-- No calendar features have been written during preflight.
-- Preflight result at 2026-12-25 15:48 UTC: blocked. The minimal scaffold was committed and pushed as `3b01a07`, but GitHub created no Actions run (`actions/workflows` and `actions/runs` are empty). The GitHub integration also returned HTTP 403 for both Actions permissions/secrets and creating Pages. Local Android build/emulator preflight is unavailable because the sandbox has no Java, Android SDK, Gradle, adb, or emulator, and Google/Gradle distribution hosts are unreachable.
-- Required next step: reconnect or update the GitHub integration with Actions and repository administration/Pages permissions, then rerun preflight. Feature work has intentionally not started.
+- The user authorized moving the build entirely to GitHub Actions at about 15:56 UTC. The sandbox itself still has no Java, Android SDK, Gradle, adb, or emulator; Google and Gradle distribution hosts are unreachable from the sandbox.
+- Phase 0: the minimal signed release APK built and passed `apksigner` verification in Actions. The first API 35 emulator image timed out during boot; the workflow now uses a smaller API 29 image and explicit emulator options. Actions execution is available.
+- Phase 1: time logic, Room storage, Compose UI, reminders, backup, update checking, and the static site are implemented in source. Unit tests and the full debug build are being verified in Actions; do not treat them as passed until the run succeeds.
+- Time decisions: scheduled events store ISO local date, local time, and zone ID; quick events store an instant. Repeating lists show the next occurrence and the most recent previous occurrence, while non-repeating past events remain listed. An omitted date defaults to today in the editor.
+- Backup decision: import merges decoded events as new rows rather than deleting existing data. Export and import use the system document picker.
+- Packaging decision: canonical release APKs are in `app/release/`; the release script also copies them to `docs/downloads/` because Pages publishes the `docs` directory. These APKs are required in Git for the contents-API updater and website downloads.
+- Signing decision: one permanent key is kept out of Git. Actions tries repository secrets and restores/saves an Actions cache entry named `meridian-release-key-v1`. A handoff artifact is produced only if secret storage fails. No passwords are committed.
+- Release decision: `release.sh VERSION_CODE` requires signing environment variables and Android build-tools, runs tests, builds and verifies the signed APK, checks size/package/version/signature continuity, and updates `docs/version.json`. The Actions release workflow publishes only after those checks and an emulator install succeed.
+- Verification still required: full unit test result, debug/release compile, emulator launch, screenshots in both themes, reminder/reboot/update tests, v1-to-v2 update with data intact, and live Pages/download checks.
