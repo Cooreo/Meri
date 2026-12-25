@@ -80,6 +80,7 @@ fun ListScreen(
                 Text(
                     text = "Meridian",
                     style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 if (state.events.isNotEmpty()) {
@@ -138,15 +139,15 @@ fun ListScreen(
                             Modifier.padding(vertical = 32.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Text("No events yet.", style = MaterialTheme.typography.bodyLarge)
+                            Text("No events yet.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                             Button(onClick = onAdd) { Text("Add event") }
                         }
                     }
                 } else {
                     if (upcoming.isEmpty()) {
-                        item { Text("No upcoming events.", style = MaterialTheme.typography.bodyMedium) }
+                        item { Text("No upcoming events.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
                     } else {
-                        item { Text("Upcoming events", style = MaterialTheme.typography.titleLarge) }
+                        item { Text("Upcoming events", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) }
                         items(upcoming, key = { it.event.id to it.start.toInstant().toEpochMilli() }) { occurrence ->
                             EventProgressBar(
                                 occurrence = occurrence,
@@ -160,12 +161,12 @@ fun ListScreen(
                         }
                     }
                     if (past.isNotEmpty()) {
-                        item { Text("Past events", style = MaterialTheme.typography.titleLarge) }
+                        item { Text("Past events", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) }
                         items(past, key = { it.event.id to it.start.toInstant().toEpochMilli() }) { occurrence ->
                             EventProgressBar(
                                 occurrence = occurrence,
                                 now = now,
-                                progress = EventTimeLogic.progress(occurrence.event, occurrence, now, clock),
+                                progress = 0f,
                                 dark = dark,
                                 compact = true,
                                 onClick = { onEdit(occurrence.event) }

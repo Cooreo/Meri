@@ -81,12 +81,12 @@ fun EventProgressBar(
         else -> 112
     }
     val height = baseHeight.dp * density.fontScale.coerceIn(1f, 2f)
-    val surface = if (dark) SurfaceDark else SurfaceLight
-    val accent = if (dark) AccentDark else AccentLight
-    val hairline = if (dark) HairlineDark else HairlineLight
-    val secondary = if (dark) SecondaryDark else SecondaryLight
-    val primaryText = if (dark) TextDark else TextLight
-    val onAccent = if (dark) BackgroundDark else androidx.compose.ui.graphics.Color.White
+    val surface = MaterialTheme.colorScheme.surface
+    val accent = MaterialTheme.colorScheme.primary
+    val hairline = MaterialTheme.colorScheme.outline
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val onAccent = MaterialTheme.colorScheme.onPrimary
     val completed = EventTimeLogic.isCompleted(occurrence, now)
     val remaining = when {
         completed -> "Completed"
@@ -102,12 +102,12 @@ fun EventProgressBar(
             .clickable(enabled = onClick != null) { onClick?.invoke() }
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawRect(surface)
+            if (!compact) drawRect(surface)
             drawRect(
                 accent,
                 size = Size(size.width * animatedProgress.coerceIn(0f, 1f), size.height)
             )
-            drawRect(hairline, style = Stroke(width = 1.dp.toPx()))
+            if (!compact) drawRect(hairline, style = Stroke(width = 1.dp.toPx()))
         }
         ClippedCopy(animatedProgress, left = true) {
             ProgressText(
