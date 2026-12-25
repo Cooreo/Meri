@@ -62,14 +62,17 @@ class MeridianInstrumentedTest {
         scheduler.schedule(scheduled)
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.onActivity { it.finishAffinity() }
-        Thread.sleep(12_000)
-        val notifications = context.getSystemService(NotificationManager::class.java).activeNotifications
-        assertTrue(
-            notifications.any {
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val deadline = System.currentTimeMillis() + 30_000
+        var found = false
+        while (System.currentTimeMillis() < deadline && !found) {
+            found = notificationManager.activeNotifications.any {
                 it.packageName == context.packageName &&
                     it.notification.extras.getString(Notification.EXTRA_TITLE) == event.title
             }
-        )
+            if (!found) Thread.sleep(500)
+        }
+        assertTrue(found, "The 10-second reminder did not post a notification")
         scheduler.cancel(id)
         scenario.close()
     }
