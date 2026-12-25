@@ -43,11 +43,15 @@ data class EventDraft(
             createdAtEpochMillis = event.createdAtEpochMillis
         )
 
-        fun quick(title: String, instant: Instant): EventDraft = EventDraft(
+        fun quick(
+            title: String,
+            instant: Instant,
+            createdAtEpochMillis: Long = System.currentTimeMillis()
+        ): EventDraft = EventDraft(
             title = title,
             instantEpochMillis = instant.toEpochMilli(),
             reminders = setOf(ReminderOffset.AtStart),
-            createdAtEpochMillis = System.currentTimeMillis()
+            createdAtEpochMillis = createdAtEpochMillis
         )
     }
 }

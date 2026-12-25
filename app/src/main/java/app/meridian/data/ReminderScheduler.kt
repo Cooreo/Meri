@@ -82,7 +82,7 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
                 ) {
                     best = ReminderTrigger(
                         event.id,
-                        occurrence.start.toInstant().toEpochMillis(),
+                        occurrence.start.toInstant().toEpochMilli(),
                         offset,
                         triggerAt
                     )

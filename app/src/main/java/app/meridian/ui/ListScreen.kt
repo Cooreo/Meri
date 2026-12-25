@@ -178,13 +178,16 @@ fun ListScreen(
         }
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter)) { data ->
             Snackbar(
-                snackbarData = data,
                 action = {
                     if (state.deletedEvent != null) {
-                        TextButton(onClick = onUndo) { Text("Undo") }
+                        TextButton(onClick = onUndo) {
+                            Text("Undo", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
-            )
+            ) {
+                Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

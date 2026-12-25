@@ -141,10 +141,11 @@ private fun ClippedCopy(fraction: Float, left: Boolean, content: @Composable () 
             .fillMaxSize()
             .drawWithContent {
                 val edge = size.width * fraction.coerceIn(0f, 1f)
+                val drawScope = this
                 if (left) {
-                    clipRect(0f, 0f, edge, size.height) { drawContent() }
+                    clipRect(0f, 0f, edge, size.height) { drawScope.drawContent() }
                 } else {
-                    clipRect(edge, 0f, size.width, size.height) { drawContent() }
+                    clipRect(edge, 0f, size.width, size.height) { drawScope.drawContent() }
                 }
             }
     ) {

@@ -104,7 +104,7 @@ fun EditorScreen(
                 now.toInstant().toEpochMilli()
             } else draft.createdAtEpochMillis
         ).toEntity()
-        haptic.performHapticFeedback(androidx.compose.ui.platform.HapticFeedbackType.LongPress)
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
         onSave(entity)
     }
 

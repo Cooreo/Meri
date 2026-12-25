@@ -187,6 +187,10 @@ class MeridianViewModel : AndroidViewModel {
         }
     }
 
+    fun showNotice(message: String) {
+        _uiState.update { it.copy(notice = message) }
+    }
+
     fun clearNotice() {
         _uiState.update { it.copy(notice = null) }
     }
