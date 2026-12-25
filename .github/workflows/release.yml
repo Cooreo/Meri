@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      device_checks:
+        description: Run emulator installation checks before publication
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
@@ -77,11 +82,13 @@ jobs:
           GRADLE_BIN: /tmp/gradle-8.9/bin/gradle
         run: ./release.sh "${{ inputs.version }}"
       - name: Enable KVM for emulator
+        if: inputs.device_checks == true
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install release on emulator
+        if: inputs.device_checks == true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29
