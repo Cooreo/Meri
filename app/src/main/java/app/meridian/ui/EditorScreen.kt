@@ -484,7 +484,7 @@ private fun CalendarPickerDialog(
             tint = Color(0xF50B1426),
             contentPadding = PaddingValues(20.dp)
         ) {
-            // Month navigation header: <  December 2026  >
+            // Month navigation header: <  December / 2026  >
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -495,16 +495,25 @@ private fun CalendarPickerDialog(
                 ) {
                     MeridianGlyph(MeridianGlyphKind.CHEVRON_LEFT, tint = c.text1, size = 18.dp)
                 }
-                Text(
-                    text = monthTitle,
-                    style = MeridianType.section.copy(fontSize = 18.sp, lineHeight = 22.sp),
-                    color = c.text1,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 8.dp)
-                )
+                        .padding(horizontal = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = monthName,
+                        style = MeridianType.section.copy(fontSize = 18.sp, lineHeight = 21.sp),
+                        color = c.text1,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = yearLabel,
+                        style = MeridianType.tab,
+                        color = c.text2,
+                        maxLines = 1
+                    )
+                }
                 GlassIconButton(
                     contentDescription = "Next month",
                     onClick = { month = month.plusMonths(1) }
