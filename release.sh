@@ -52,11 +52,11 @@ if (( SIZE >= 50 * 1024 * 1024 )); then
 fi
 
 fingerprint() {
-  "$APKSIGNER" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2; exit}'
+  "$APKSIGNER" verify --print-certs "$1" | awk '/certificate SHA-256 digest:/{print $NF; exit}'
 }
 NEW_FINGERPRINT="$(fingerprint "$UNSIGNED_OR_SIGNED")"
-if [[ -z "$NEW_FINGERPRINT" ]]; then
-  echo "Could not read the release certificate" >&2
+if [[ ! "$NEW_FINGERPRINT" =~ ^[0-9a-fA-F]{64}$ ]]; then
+  echo "Could not read a valid SHA-256 release certificate fingerprint" >&2
   exit 1
 fi
 for old in app/release/meridian-v*.apk; do
