@@ -207,8 +207,9 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     GlassButton(
-                        label = "Install ${update.versionName}",
+                        label = if (state.updateDownloading) "Downloading ${update.versionName}..." else "Install ${update.versionName}",
                         onClick = onInstallUpdate,
+                        enabled = !state.updateDownloading,
                         prominent = true,
                         modifier = Modifier.fillMaxWidth()
                     )

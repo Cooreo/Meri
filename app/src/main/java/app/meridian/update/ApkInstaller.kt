@@ -1,19 +1,47 @@
 package app.meridian.update
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import java.io.File
 
 sealed class InstallResult {
     data object Success : InstallResult()
+    data object NeedsPermission : InstallResult()
     data class Error(val message: String) : InstallResult()
 }
 
 object ApkInstaller {
+    fun canInstallPackages(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= 26) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun openInstallPermissionSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return false
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
+    }
+
     fun install(context: Context, apk: File): InstallResult {
+        if (!canInstallPackages(context)) {
+            openInstallPermissionSettings(context)
+            return InstallResult.NeedsPermission
+        }
         val packageManager = context.packageManager
         val archive = try {
             if (Build.VERSION.SDK_INT >= 28) {
@@ -56,11 +84,14 @@ object ApkInstaller {
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .apply {
+                clipData = ClipData.newRawUri("Meridian update", uri)
+            }
         return try {
             context.startActivity(intent)
             InstallResult.Success
         } catch (error: Exception) {
-            InstallResult.Error("No installer is available. Export a backup before changing settings.")
+            InstallResult.Error("Could not open the Android installer. Download from the Meridian website instead.")
         }
     }
 

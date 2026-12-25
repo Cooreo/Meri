@@ -136,8 +136,9 @@ fun HomeScreen(
                         }
                         Spacer(Modifier.width(10.dp))
                         GlassButton(
-                            label = "Install",
+                            label = if (state.updateDownloading) "Downloading..." else "Install",
                             onClick = onInstallUpdate,
+                            enabled = !state.updateDownloading,
                             prominent = true,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         )

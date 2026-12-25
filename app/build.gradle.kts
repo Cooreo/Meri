@@ -12,9 +12,9 @@ android {
     val legacyVersion = providers.gradleProperty("meridianVersion").orNull?.toIntOrNull()
     val meridianVersionCode = providers.gradleProperty("meridianVersionCode").orNull?.toIntOrNull()
         ?: legacyVersion
-        ?: 6
+        ?: 7
     val meridianVersionName = providers.gradleProperty("meridianVersionName").orNull
-        ?: "2.1.0"
+        ?: "2.1.1"
 
     defaultConfig {
         applicationId = "app.meridian"

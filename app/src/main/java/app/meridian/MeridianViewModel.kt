@@ -36,6 +36,7 @@ data class UiState(
     val deletedEvent: EventEntity? = null,
     val updateAvailable: UpdateCheckResult? = null,
     val updateChecking: Boolean = false,
+    val updateDownloading: Boolean = false,
     val voiceMuted: Boolean = false,
     val blobEnabled: Boolean = false,
     val userName: String = "Boss",
@@ -210,20 +211,41 @@ class MeridianViewModel : AndroidViewModel {
     }
 
     fun downloadAndInstall() {
+        if (_uiState.value.updateDownloading) return
         val url = _uiState.value.updateAvailable?.downloadUrl
         if (url.isNullOrBlank()) {
             _uiState.update { it.copy(notice = "Update check unavailable.") }
             return
         }
+        val app = getApplication<Application>()
+        if (!ApkInstaller.canInstallPackages(app)) {
+            ApkInstaller.openInstallPermissionSettings(app)
+            _uiState.update {
+                it.copy(notice = "Allow Meridian to install updates in Settings, then tap Install again.")
+            }
+            return
+        }
+        _uiState.update { it.copy(updateDownloading = true, notice = "Downloading update...") }
         viewModelScope.launch {
             try {
                 val apk = withContext(Dispatchers.IO) { updateChecker.download(url) }
-                when (val result = ApkInstaller.install(getApplication(), apk)) {
-                    is InstallResult.Success -> _uiState.update { it.copy(notice = "Confirm installation in Android.") }
-                    is InstallResult.Error -> _uiState.update { it.copy(notice = result.message) }
+                when (val result = ApkInstaller.install(app, apk)) {
+                    is InstallResult.Success -> _uiState.update {
+                        it.copy(updateDownloading = false, notice = "Confirm installation in Android.")
+                    }
+                    is InstallResult.NeedsPermission -> _uiState.update {
+                        it.copy(
+                            updateDownloading = false,
+                            notice = "Allow Meridian to install updates in Settings, then tap Install again."
+                        )
+                    }
+                    is InstallResult.Error -> _uiState.update {
+                        it.copy(updateDownloading = false, notice = result.message)
+                    }
                 }
-            } catch (_: Exception) {
-                _uiState.update { it.copy(notice = "The update could not be downloaded.") }
+            } catch (error: Exception) {
+                val detail = error.message?.takeIf { it.isNotBlank() } ?: "The update could not be downloaded."
+                _uiState.update { it.copy(updateDownloading = false, notice = detail) }
             }
         }
     }

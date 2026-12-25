@@ -90,15 +90,25 @@ class GitHubUpdateChecker(private val context: Context) {
     }
 
     fun download(url: String): File {
+        context.cacheDir.listFiles { file ->
+            file.name.startsWith("meridian-") && file.name.endsWith(".apk")
+        }?.forEach { runCatching { it.delete() } }
+
         val connection = URL(url).openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = true
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         connection.setRequestProperty("User-Agent", "Meridian-Updater")
         try {
-            if (connection.responseCode !in 200..299) throw UpdateCheckFailed("Download unavailable")
+            val status = connection.responseCode
+            if (status !in 200..299) throw UpdateCheckFailed("Download unavailable (HTTP $status)")
             val file = File.createTempFile("meridian-", ".apk", context.cacheDir)
             connection.inputStream.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (file.length() <= 0L) {
+                runCatching { file.delete() }
+                throw UpdateCheckFailed("Downloaded APK was empty.")
             }
             return file
         } finally {
