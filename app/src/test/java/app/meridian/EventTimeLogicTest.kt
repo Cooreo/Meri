@@ -17,6 +17,15 @@ class EventTimeLogicTest {
     private val zone: ZoneId = ZoneId.of("Europe/Warsaw")
     private val clock: Clock = Clock.fixed(Instant.parse("2024-01-01T00:00:00Z"), zone)
 
+    private fun at(
+        year: Int,
+        month: Int,
+        day: Int,
+        hour: Int = 0,
+        minute: Int = 0,
+        second: Int = 0
+    ): ZonedDateTime = ZonedDateTime.of(year, month, day, hour, minute, second, zone)
+
     private fun event(
         date: String,
         repeat: Repeat = Repeat.None,
@@ -34,9 +43,7 @@ class EventTimeLogicTest {
     @Test
     fun daylightSavingKeepsLocalTime() {
         val item = event("2024-03-30", Repeat.Daily)
-        val from = ZonedDateTime.of(2024, 3, 30, 0, 0, zone)
-        val to = ZonedDateTime.of(2024, 4, 2, 0, 0, zone)
-        val occurrences = EventTimeLogic.occurrencesBetween(item, from, to, clock)
+        val occurrences = EventTimeLogic.occurrencesBetween(item, at(2024, 3, 30), at(2024, 4, 2), clock)
         assertEquals(3, occurrences.size)
         occurrences.forEach {
             assertEquals(9, it.start.toLocalTime().hour)
@@ -51,8 +58,8 @@ class EventTimeLogicTest {
         val item = event("2024-02-29", Repeat.Yearly)
         val occurrences = EventTimeLogic.occurrencesBetween(
             item,
-            ZonedDateTime.of(2024, 1, 1, 0, 0, zone),
-            ZonedDateTime.of(2028, 12, 31, 0, 0, zone),
+            at(2024, 1, 1),
+            at(2028, 12, 31),
             clock
         )
         assertEquals(
@@ -66,8 +73,8 @@ class EventTimeLogicTest {
         val item = event("2024-01-31", Repeat.Monthly)
         val occurrences = EventTimeLogic.occurrencesBetween(
             item,
-            ZonedDateTime.of(2024, 1, 1, 0, 0, zone),
-            ZonedDateTime.of(2024, 6, 1, 0, 0, zone),
+            at(2024, 1, 1),
+            at(2024, 6, 1),
             clock
         )
         assertEquals(
@@ -80,29 +87,29 @@ class EventTimeLogicTest {
     fun progressIsHalfwayBetweenCreationAndStart() {
         val item = event("2024-01-11")
         val occurrence = app.meridian.domain.Occurrence(item, EventTimeLogic.eventStart(item, clock)!!)
-        val now = ZonedDateTime.of(2024, 1, 6, 0, 0, zone)
+        val now = at(2024, 1, 6)
         assertEquals(0.5f, EventTimeLogic.progress(item, occurrence, now, clock), 0.001f)
     }
 
     @Test
     fun repeatingProgressUsesPreviousOccurrence() {
         val item = event("2024-01-01", Repeat.Daily)
-        val now = ZonedDateTime.of(2024, 1, 9, 21, 0, zone)
+        val now = at(2024, 1, 9, 21)
         val next = EventTimeLogic.nextOccurrence(item, now, clock)!!
         assertEquals(0.5f, EventTimeLogic.progress(item, next, now, clock), 0.001f)
     }
 
     @Test
     fun lastDayUsesHoursMinutesSeconds() {
-        val start = ZonedDateTime.of(2024, 1, 2, 0, 0, 10, zone)
-        val now = ZonedDateTime.of(2024, 1, 1, 0, 0, zone)
+        val start = at(2024, 1, 2, 0, 0, 10)
+        val now = at(2024, 1, 1)
         assertEquals("0:00:10", EventTimeLogic.formatRemaining(start, now))
     }
 
     @Test
     fun farFutureUsesYearsAndMonths() {
-        val start = ZonedDateTime.of(2035, 6, 1, 9, 0, zone)
-        val now = ZonedDateTime.of(2024, 1, 1, 9, 0, zone)
+        val start = at(2035, 6, 1, 9)
+        val now = at(2024, 1, 1, 9)
         assertTrue(EventTimeLogic.formatRemaining(start, now).contains("years"))
     }
 }
