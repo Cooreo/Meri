@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -163,11 +164,23 @@ class MeridianInstrumentedTest {
         }
         waitAndSave("editor.png", 900)
 
-        // Back to home & clear events to capture designed empty state
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        // Verify custom Calendar picker dialog opens & saves a custom event
+        composeRule.onNodeWithText("Date", useUnmergedTree = true).performClick()
+        composeRule.waitUntil(timeoutMillis = 4_000) {
+            runCatching {
+                composeRule.onNodeWithText("Select").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
+        waitAndSave("calendar-picker.png", 600)
+        composeRule.onNodeWithText("Select").performClick()
+        Thread.sleep(300)
+        composeRule.onNodeWithContentDescription("Event title").performTextInput("Team offsite")
+        Thread.sleep(250)
+        composeRule.onNodeWithText("Save").performClick()
         composeRule.waitUntil(timeoutMillis = 6_000) {
             runCatching {
-                composeRule.onNodeWithContentDescription("Home").fetchSemanticsNode()
+                composeRule.onNodeWithText("Team offsite").fetchSemanticsNode()
                 true
             }.getOrDefault(false)
         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -62,9 +64,10 @@ fun GlassEventRow(
 ) {
     val c = LocalMeridianColors.current
     val animate = motionAllowed()
+    val clampedProgress = if (isPast) 0f else progress.coerceIn(0f, 1f)
     val animatedFill by animateFloatAsState(
-        targetValue = if (isPast) 0f else progress.coerceIn(0f, 1f),
-        animationSpec = if (animate) tween(320) else snap(),
+        targetValue = clampedProgress,
+        animationSpec = if (animate) tween(380) else snap(),
         label = "rowProgress"
     )
     val completed = !isPast && EventTimeLogic.isCompleted(occurrence, now)
@@ -75,6 +78,7 @@ fun GlassEventRow(
         isPast -> "Past"
         else -> EventTimeLogic.formatCompactRemaining(occurrence.start, now)
     }
+    val pct = (clampedProgress * 100f).toInt().coerceIn(0, 100)
     val dotColor = categoryColor(occurrence.event.category)
     val shape = RoundedCornerShape(Dimens.card)
     val interaction = remember { MutableInteractionSource() }
@@ -82,7 +86,6 @@ fun GlassEventRow(
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
-            .height(82.dp)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -94,88 +97,53 @@ fun GlassEventRow(
         shadow = !isPast,
         level = if (isPast) GlassLevel.CHIP else GlassLevel.CARD
     ) {
-        // Interior smooth liquid progress wash + slim bottom accent track (no harsh line cutting across text)
-        if (!isPast && animatedFill > 0.005f) {
-            Canvas(Modifier.fillMaxSize()) {
+        // Soft ambient wash inside upcoming card matching fill progress
+        if (!isPast && animatedFill > 0.01f) {
+            Canvas(Modifier.matchParentSize()) {
                 val fillW = size.width * animatedFill.coerceIn(0f, 1f)
                 val baseColor = if (completed) c.ok else dotColor
-                val feather = 28.dp.toPx().coerceAtMost(fillW)
+                val feather = 36.dp.toPx().coerceAtMost(fillW)
                 drawRect(
                     brush = Brush.horizontalGradient(
-                        0f to baseColor.copy(alpha = 0.20f),
-                        ((fillW - feather) / fillW.coerceAtLeast(1f)).coerceIn(0f, 1f) to c.accent.copy(alpha = 0.14f),
+                        0f to baseColor.copy(alpha = 0.16f),
+                        ((fillW - feather) / fillW.coerceAtLeast(1f)).coerceIn(0f, 1f) to c.accent.copy(alpha = 0.10f),
                         1f to Color.Transparent,
                         startX = 0f,
                         endX = fillW.coerceAtLeast(1f)
                     ),
                     size = Size(fillW, size.height)
                 )
-                // Sleek bottom progress bar inside card border
-                val barH = 3.dp.toPx()
-                val padX = 16.dp.toPx()
-                val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.10f),
-                    topLeft = Offset(padX, size.height - barH - 6.dp.toPx()),
-                    size = Size(usableW, barH),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barH, barH)
-                )
-                drawRoundRect(
-                    brush = Brush.horizontalGradient(
-                        listOf(baseColor.copy(alpha = 0.90f), c.accentBright.copy(alpha = 0.95f))
-                    ),
-                    topLeft = Offset(padX, size.height - barH - 6.dp.toPx()),
-                    size = Size((usableW * animatedFill.coerceIn(0f, 1f)).coerceAtLeast(barH), barH),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barH, barH)
-                )
             }
         }
 
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 15.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Box(
-                Modifier
-                    .size(9.dp)
-                    .background(
-                        if (isPast) dotColor.copy(alpha = 0.48f) else dotColor,
-                        RoundedCornerShape(Dimens.pill)
-                    )
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            // Top line: category dot + title + countdown
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .background(
+                            if (isPast) dotColor.copy(alpha = 0.48f) else dotColor,
+                            CircleShape
+                        )
+                )
+                Spacer(Modifier.width(10.dp))
                 Text(
                     text = occurrence.event.title,
-                    style = MeridianType.emphasis,
+                    style = MeridianType.section,
                     color = if (isPast) c.text2 else c.text1,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = EventTimeLogic.formatCompactDateTime(occurrence.start, now),
-                        style = MeridianType.caption,
-                        color = if (isPast) c.text3 else c.text2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (occurrence.event.repeat != Repeat.None) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "· ${occurrence.event.repeat.label}",
-                            style = MeridianType.tab,
-                            color = c.accentBright.copy(alpha = if (isPast) 0.55f else 0.92f),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(horizontalAlignment = Alignment.End) {
+                Spacer(Modifier.width(10.dp))
                 Text(
                     text = remaining,
                     style = if (isLast24h) MeridianType.countdown else MeridianType.emphasis,
@@ -187,11 +155,96 @@ fun GlassEventRow(
                     },
                     maxLines = 1
                 )
+            }
+
+            Spacer(Modifier.height(5.dp))
+
+            // Middle line: date + repeat + category / % filled
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(Modifier.width(20.dp))
                 Text(
-                    text = occurrence.event.category.label,
-                    style = MeridianType.tab,
-                    color = if (isPast) c.text3.copy(alpha = 0.7f) else c.text2
+                    text = EventTimeLogic.formatCompactDateTime(occurrence.start, now),
+                    style = MeridianType.caption,
+                    color = if (isPast) c.text3 else c.text2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (occurrence.event.repeat != Repeat.None) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "· ${occurrence.event.repeat.label}",
+                        style = MeridianType.tab,
+                        color = c.accentBright.copy(alpha = if (isPast) 0.55f else 0.92f),
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = if (isPast) occurrence.event.category.label else "$pct% · ${occurrence.event.category.label}",
+                    style = MeridianType.tab,
+                    color = if (isPast) c.text3.copy(alpha = 0.72f) else c.text2,
+                    maxLines = 1
+                )
+            }
+
+            // Prominent liquid-filling progress bar on Upcoming events
+            if (!isPast) {
+                Spacer(Modifier.height(12.dp))
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                ) {
+                    val barH = size.height
+                    val radius = CornerRadius(barH / 2f, barH / 2f)
+                    val baseColor = if (completed) c.ok else dotColor
+                    // Recessed dark glass track
+                    drawRoundRect(
+                        color = Color(0x66040914),
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, barH),
+                        cornerRadius = radius
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.12f),
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, barH),
+                        cornerRadius = radius,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    // Luminous liquid fill
+                    val fillFrac = animatedFill.coerceIn(0f, 1f)
+                    if (fillFrac > 0.004f) {
+                        val fillW = (size.width * fillFrac).coerceAtLeast(barH)
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                0f to c.accentDeep,
+                                0.55f to baseColor,
+                                1f to if (completed) Color(0xFF7BFFCA) else c.accentBright,
+                                startX = 0f,
+                                endX = fillW
+                            ),
+                            topLeft = Offset.Zero,
+                            size = Size(fillW, barH),
+                            cornerRadius = radius
+                        )
+                        // Subtle top specular gloss stripe across the filled liquid
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = 0.36f),
+                                1f to Color.Transparent,
+                                startY = 0f,
+                                endY = barH * 0.5f
+                            ),
+                            topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                            size = Size((fillW - 2.dp.toPx()).coerceAtLeast(0f), barH * 0.42f),
+                            cornerRadius = CornerRadius(barH / 2f, barH / 2f)
+                        )
+                    }
+                }
             }
         }
     }
@@ -208,14 +261,13 @@ fun EmptyStateCard(
     val c = LocalMeridianColors.current
     GlassCard(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 28.dp)
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 28.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Minimal geometric horizon + meridian arc mark
             Canvas(Modifier.size(72.dp)) {
                 val r = size.minDimension * 0.42f
                 val ctr = Offset(size.width / 2f, size.height / 2f)
@@ -240,7 +292,6 @@ fun EmptyStateCard(
                     center = ctr,
                     style = Stroke(width = 1.2.dp.toPx())
                 )
-                // Horizon line
                 drawLine(
                     color = c.accentBright.copy(alpha = 0.65f),
                     start = Offset(ctr.x - r * 0.85f, ctr.y + r * 0.14f),
@@ -248,7 +299,6 @@ fun EmptyStateCard(
                     strokeWidth = 1.6.dp.toPx(),
                     cap = StrokeCap.Round
                 )
-                // Meridian dot on the arc
                 drawCircle(
                     color = c.accentBright,
                     radius = 4.5.dp.toPx(),

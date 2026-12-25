@@ -37,7 +37,7 @@ data class UiState(
     val updateAvailable: UpdateCheckResult? = null,
     val updateChecking: Boolean = false,
     val voiceMuted: Boolean = false,
-    val blobEnabled: Boolean = true,
+    val blobEnabled: Boolean = false,
     val userName: String = "Boss",
     val activeBlobLine: String? = null,
     val showBlobOverlay: Boolean = false,
@@ -61,7 +61,7 @@ class MeridianViewModel : AndroidViewModel {
         scheduler = ReminderScheduler(application, clock)
         updateChecker = GitHubUpdateChecker(application)
         preferences = application.getSharedPreferences("meridian_settings", Context.MODE_PRIVATE)
-        val blobEnabled = preferences.getBoolean(KEY_BLOB_ENABLED, true)
+        val blobEnabled = preferences.getBoolean(KEY_BLOB_ENABLED, false)
         val voiceMuted = preferences.getBoolean(KEY_VOICE_MUTED, false)
         val userName = preferences.getString(KEY_USER_NAME, DEFAULT_NAME) ?: DEFAULT_NAME
         _uiState.value = UiState(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,18 +28,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,8 +43,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.NotificationManagerCompat
 import app.meridian.data.EventEntity
 import app.meridian.domain.Category
@@ -74,12 +72,12 @@ import app.meridian.ui.theme.categoryColor
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
+import java.time.YearMonth
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditorScreen(
     event: EventEntity?,
@@ -166,111 +164,38 @@ fun EditorScreen(
     }
 
     if (showDatePicker) {
-        val initialMillis = parsedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            colors = DatePickerDefaults.colors(containerColor = c.bg1),
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { millis ->
-                        val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                        draft = draft.copy(
-                            localDate = picked.toString(),
-                            localTime = parsedTime.withSecond(0).withNano(0).toString(),
-                            zoneId = now.zone.id,
-                            instantEpochMillis = null
-                        )
-                        error = null
-                    }
-                    showDatePicker = false
-                }) {
-                    Text("Select", color = c.accentBright, style = MeridianType.emphasis)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel", color = c.text2, style = MeridianType.body)
-                }
-            }
-        ) {
-            DatePicker(
-                state = pickerState,
-                colors = DatePickerDefaults.colors(
-                    containerColor = c.bg1,
-                    titleContentColor = c.text2,
-                    headlineContentColor = c.text1,
-                    weekdayContentColor = c.text2,
-                    subheadContentColor = c.text2,
-                    navigationContentColor = c.text1,
-                    yearContentColor = c.text2,
-                    currentYearContentColor = c.accentBright,
-                    selectedYearContentColor = Color.White,
-                    selectedYearContainerColor = c.accent,
-                    dayContentColor = c.text1,
-                    selectedDayContentColor = Color.White,
-                    selectedDayContainerColor = c.accent,
-                    todayContentColor = c.accentBright,
-                    todayDateBorderColor = c.accentBright
+        CalendarPickerDialog(
+            initialDate = parsedDate,
+            today = now.toLocalDate(),
+            onSelect = { picked ->
+                draft = draft.copy(
+                    localDate = picked.toString(),
+                    localTime = parsedTime.withSecond(0).withNano(0).toString(),
+                    zoneId = now.zone.id,
+                    instantEpochMillis = null
                 )
-            )
-        }
+                error = null
+                showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false }
+        )
     }
 
     if (showTimePicker) {
-        val timeState = rememberTimePickerState(
-            initialHour = parsedTime.hour,
-            initialMinute = parsedTime.minute,
-            is24Hour = true
+        CustomTimePickerDialog(
+            initialTime = parsedTime,
+            onSelect = { picked ->
+                draft = draft.copy(
+                    localDate = parsedDate.toString(),
+                    localTime = picked.toString(),
+                    zoneId = now.zone.id,
+                    instantEpochMillis = null
+                )
+                error = null
+                showTimePicker = false
+            },
+            onDismiss = { showTimePicker = false }
         )
-        Dialog(onDismissRequest = { showTimePicker = false }) {
-            GlassCard(
-                tint = Color(0xF00E182B),
-                contentPadding = PaddingValues(22.dp)
-            ) {
-                Text("Select time", style = MeridianType.section, color = c.text1)
-                Spacer(Modifier.height(16.dp))
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TimePicker(
-                        state = timeState,
-                        colors = TimePickerDefaults.colors(
-                            clockDialColor = c.bg2,
-                            clockDialSelectedContentColor = Color.White,
-                            clockDialUnselectedContentColor = c.text1,
-                            selectorColor = c.accent,
-                            containerColor = c.bg1,
-                            timeSelectorSelectedContainerColor = c.accent.copy(alpha = 0.85f),
-                            timeSelectorUnselectedContainerColor = c.bg2,
-                            timeSelectorSelectedContentColor = Color.White,
-                            timeSelectorUnselectedContentColor = c.text1
-                        )
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    GlassButton(label = "Cancel", onClick = { showTimePicker = false })
-                    Spacer(Modifier.width(8.dp))
-                    GlassButton(
-                        label = "Set time",
-                        prominent = true,
-                        onClick = {
-                            val picked = LocalTime.of(timeState.hour, timeState.minute)
-                            draft = draft.copy(
-                                localDate = parsedDate.toString(),
-                                localTime = picked.toString(),
-                                zoneId = now.zone.id,
-                                instantEpochMillis = null
-                            )
-                            error = null
-                            showTimePicker = false
-                        }
-                    )
-                }
-            }
-        }
     }
 
     Column(
@@ -283,7 +208,7 @@ fun EditorScreen(
             .padding(horizontal = Dimens.screenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header
+        // Header with Back + Save
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -304,6 +229,13 @@ fun EditorScreen(
                     color = c.text2
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            GlassButton(
+                label = "Save",
+                prominent = true,
+                onClick = { save() },
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+            )
         }
 
         // Title input
@@ -316,7 +248,9 @@ fun EditorScreen(
                 singleLine = true,
                 textStyle = MeridianType.section.copy(color = c.text1),
                 cursorBrush = SolidColor(c.accentBright),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Event title" },
                 decorationBox = { inner ->
                     Box(
                         Modifier
@@ -341,6 +275,46 @@ fun EditorScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(it, style = MeridianType.secondary, color = c.danger)
             }
+        }
+
+        // Exact Date & Time pickers (custom ocean-glass dialogs)
+        GlassCard(contentPadding = PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Date & time", style = MeridianType.label, color = c.text2, modifier = Modifier.weight(1f))
+                if (draft.instantEpochMillis != null) {
+                    Text(
+                        text = "Countdown starts now",
+                        style = MeridianType.tab,
+                        color = c.accentBright
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PickerTile(
+                    label = "Date",
+                    value = parsedDate.format(dateFormatter),
+                    glyph = MeridianGlyphKind.CALENDAR,
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.weight(1.35f)
+                )
+                PickerTile(
+                    label = "Time",
+                    value = parsedTime.format(timeFormatter),
+                    glyph = MeridianGlyphKind.CLOCK,
+                    onClick = { showTimePicker = true },
+                    modifier = Modifier.weight(0.85f)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Tap date or time to pick an exact moment in ${now.zone.id}.",
+                style = MeridianType.caption,
+                color = c.text3
+            )
         }
 
         // Quick countdown shortcuts
@@ -374,46 +348,6 @@ fun EditorScreen(
                     )
                 }
             }
-        }
-
-        // Exact Date & Time pickers (always visible!)
-        GlassCard(contentPadding = PaddingValues(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Date & time", style = MeridianType.label, color = c.text2, modifier = Modifier.weight(1f))
-                if (draft.instantEpochMillis != null) {
-                    Text(
-                        text = "Countdown starts now",
-                        style = MeridianType.tab,
-                        color = c.accentBright
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                PickerTile(
-                    label = "Date",
-                    value = parsedDate.format(dateFormatter),
-                    glyph = MeridianGlyphKind.CALENDAR,
-                    onClick = { showDatePicker = true },
-                    modifier = Modifier.weight(1.3f)
-                )
-                PickerTile(
-                    label = "Time",
-                    value = parsedTime.format(timeFormatter),
-                    glyph = MeridianGlyphKind.CLOCK,
-                    onClick = { showTimePicker = true },
-                    modifier = Modifier.weight(0.9f)
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Tap date or time to pick an exact moment in ${now.zone.id}.",
-                style = MeridianType.caption,
-                color = c.text3
-            )
         }
 
         // Category chips
@@ -483,7 +417,7 @@ fun EditorScreen(
             }
         }
 
-        // Actions
+        // Bottom actions
         Spacer(Modifier.height(4.dp))
         GlassButton(
             label = if (event == null) "Save event" else "Save changes",
@@ -515,6 +449,282 @@ fun EditorScreen(
             )
         }
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun CalendarPickerDialog(
+    initialDate: LocalDate,
+    today: LocalDate,
+    onSelect: (LocalDate) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val c = LocalMeridianColors.current
+    var month by remember { mutableStateOf(YearMonth.from(initialDate)) }
+    var selected by remember { mutableStateOf(initialDate) }
+    val monthTitle = remember(month) {
+        month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
+    }
+    val firstDay = month.atDay(1)
+    val leadingBlanks = (firstDay.dayOfWeek.value - 1) // Monday = 0
+    val daysInMonth = month.lengthOfMonth()
+    val rows = ((leadingBlanks + daysInMonth) + 6) / 7
+    val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            tint = Color(0xF50B1426),
+            contentPadding = PaddingValues(20.dp)
+        ) {
+            // Month navigation header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = monthTitle,
+                    style = MeridianType.section,
+                    color = c.text1,
+                    modifier = Modifier.weight(1f)
+                )
+                GlassIconButton(
+                    contentDescription = "Previous month",
+                    onClick = { month = month.minusMonths(1) }
+                ) {
+                    MeridianGlyph(MeridianGlyphKind.CHEVRON_LEFT, tint = c.text1, size = 18.dp)
+                }
+                Spacer(Modifier.width(8.dp))
+                GlassIconButton(
+                    contentDescription = "Next month",
+                    onClick = { month = month.plusMonths(1) }
+                ) {
+                    MeridianGlyph(MeridianGlyphKind.CHEVRON_RIGHT, tint = c.text1, size = 18.dp)
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // Year jump pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassChip(label = "Today", onClick = {
+                    month = YearMonth.from(today)
+                    selected = today
+                })
+                GlassChip(label = "-1 yr", onClick = { month = month.minusYears(1) })
+                GlassChip(label = "+1 yr", onClick = { month = month.plusYears(1) })
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Weekday header
+            Row(modifier = Modifier.fillMaxWidth()) {
+                weekdays.forEach { day ->
+                    Text(
+                        text = day,
+                        style = MeridianType.tab,
+                        color = c.text3,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+
+            // Calendar grid
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(rows) { row ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        repeat(7) { col ->
+                            val index = row * 7 + col
+                            val dayNum = index - leadingBlanks + 1
+                            if (dayNum in 1..daysInMonth) {
+                                val date = month.atDay(dayNum)
+                                val isSelected = date == selected
+                                val isToday = date == today
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .padding(2.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .then(
+                                            when {
+                                                isSelected -> Modifier.background(c.accent)
+                                                isToday -> Modifier
+                                                    .background(c.accent.copy(alpha = 0.16f))
+                                                    .border(
+                                                        1.dp,
+                                                        c.accentBright.copy(alpha = 0.7f),
+                                                        RoundedCornerShape(12.dp)
+                                                    )
+                                                else -> Modifier
+                                            }
+                                        )
+                                        .clickable { selected = date },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayNum.toString(),
+                                        style = if (isSelected || isToday) MeridianType.emphasis else MeridianType.secondary,
+                                        color = when {
+                                            isSelected -> Color.White
+                                            isToday -> c.accentBright
+                                            else -> c.text1
+                                        }
+                                    )
+                                }
+                            } else {
+                                Box(Modifier.weight(1f).aspectRatio(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(label = "Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))
+                GlassButton(
+                    label = "Select",
+                    prominent = true,
+                    onClick = { onSelect(selected) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomTimePickerDialog(
+    initialTime: LocalTime,
+    onSelect: (LocalTime) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val c = LocalMeridianColors.current
+    var hour by remember { mutableIntStateOf(initialTime.hour) }
+    var minute by remember { mutableIntStateOf(initialTime.minute) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            tint = Color(0xF50B1426),
+            contentPadding = PaddingValues(22.dp)
+        ) {
+            Text("Select time", style = MeridianType.section, color = c.text1)
+            Spacer(Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Hour stepper
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GlassButton(
+                        label = "+",
+                        onClick = { hour = (hour + 1) % 24 },
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "%02d".format(hour),
+                        style = MeridianType.orbValue.copy(fontSize = 44.sp, lineHeight = 48.sp),
+                        color = c.text1
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    GlassButton(
+                        label = "−",
+                        onClick = { hour = (hour + 23) % 24 },
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+                    )
+                }
+
+                Text(
+                    text = ":",
+                    style = MeridianType.orbValue.copy(fontSize = 40.sp),
+                    color = c.accentBright,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
+                // Minute stepper
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GlassButton(
+                        label = "+",
+                        onClick = { minute = (minute + 5) % 60 },
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "%02d".format(minute),
+                        style = MeridianType.orbValue.copy(fontSize = 44.sp, lineHeight = 48.sp),
+                        color = c.text1
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    GlassButton(
+                        label = "−",
+                        onClick = { minute = (minute + 55) % 60 },
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                GlassChip(label = "-1m", onClick = { minute = (minute + 59) % 60 })
+                Spacer(Modifier.width(8.dp))
+                GlassChip(label = "+1m", onClick = { minute = (minute + 1) % 60 })
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                listOf(9 to 0, 12 to 0, 18 to 0, 21 to 0).forEach { (h, m) ->
+                    GlassChip(
+                        label = "%02d:%02d".format(h, m),
+                        selected = hour == h && minute == m,
+                        onClick = { hour = h; minute = m }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(label = "Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))
+                GlassButton(
+                    label = "Set time",
+                    prominent = true,
+                    onClick = { onSelect(LocalTime.of(hour, minute)) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 

@@ -1,7 +1,5 @@
 package app.meridian.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,12 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.meridian.UiState
@@ -33,15 +28,9 @@ import app.meridian.data.EventEntity
 import app.meridian.domain.EventTimeLogic
 import app.meridian.ui.components.EmptyStateCard
 import app.meridian.ui.components.GlassEventRow
-import app.meridian.ui.components.HorizonOrb
-import app.meridian.ui.components.MeridianGlyph
-import app.meridian.ui.components.MeridianGlyphKind
 import app.meridian.ui.glass.GlassButton
 import app.meridian.ui.glass.GlassCard
-import app.meridian.ui.glass.GlassLevel
-import app.meridian.ui.glass.GlassSurface
 import app.meridian.ui.glass.StatChip
-import app.meridian.ui.glass.pressScale
 import app.meridian.ui.theme.Dimens
 import app.meridian.ui.theme.LocalMeridianColors
 import app.meridian.ui.theme.MeridianType
@@ -85,26 +74,28 @@ fun HomeScreen(
             top = 12.dp,
             bottom = Dimens.navBarHeight + 36.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Greeting + upcoming stat pill
+        // Clean greeting + upcoming count pill
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = greeting,
-                        style = MeridianType.title.copy(fontSize = 25.sp, lineHeight = 29.sp),
+                        style = MeridianType.title.copy(fontSize = 26.sp, lineHeight = 30.sp),
                         color = c.text1,
                         maxLines = 3
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = when {
-                            top != null -> "Next: ${top.event.title}"
-                            else -> "Nothing urgent ahead. Plan what matters."
+                            top != null -> "Next up: ${top.event.title}"
+                            else -> "Your timeline is clear."
                         },
                         style = MeridianType.secondary,
                         color = c.text2,
@@ -155,64 +146,13 @@ fun HomeScreen(
             }
         }
 
-        // Centerpiece liquid-filled orb
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                HorizonOrb(
-                    occurrence = top,
-                    now = now,
-                    progress = top?.let { EventTimeLogic.progress(it.event, it, now, clock) } ?: 0f,
-                    diameter = 252.dp,
-                    onClick = { top?.let { onEdit(it.event) } ?: onAdd() }
-                )
-            }
-        }
-
-        // Quick-add countdown chips
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuickAddChip(
-                    label = "30 sec",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onQuickAdd("30-second countdown", 30L)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickAddChip(
-                    label = "10 min",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onQuickAdd("10-minute countdown", 10L * 60)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickAddChip(
-                    label = "2 days",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onQuickAdd("2-day countdown", 2L * 24 * 60 * 60)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // Empty state or upcoming + past events
+        // Empty state or full Upcoming & Past timeline with filling progress bars
         if (state.events.isEmpty()) {
             item {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 EmptyStateCard(
                     title = "Add your first event",
-                    subtitle = "Track birthdays, flights, deadlines, or quick countdowns — kept exact on your device.",
+                    subtitle = "Track birthdays, flights, deadlines, or quick countdowns — each bar fills live toward the moment it arrives.",
                     actionLabel = "Create event",
                     onAction = onAdd
                 )
@@ -242,7 +182,7 @@ fun HomeScreen(
                 item {
                     EmptyStateCard(
                         title = "Nothing upcoming",
-                        subtitle = "Your past events are safe below. Tap + whenever you want to track something new.",
+                        subtitle = "Your past events are safe below. Tap + whenever you want to add something new.",
                         actionLabel = "New event",
                         onAction = onAdd
                     )
@@ -267,7 +207,7 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
+                            .padding(top = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -296,54 +236,6 @@ fun HomeScreen(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun QuickAddChip(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val c = LocalMeridianColors.current
-    val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(Dimens.pill)
-    GlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            )
-            .then(pressScale(interaction)),
-        shape = shape,
-        shadow = false,
-        level = GlassLevel.CHIP
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            MeridianGlyph(
-                kind = MeridianGlyphKind.CLOCK,
-                tint = c.accentBright,
-                size = 13.dp,
-                strokeWidth = 1.9.dp
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                text = "+$label",
-                style = MeridianType.secondary.copy(fontWeight = FontWeight.SemiBold),
-                color = c.text1,
-                maxLines = 1,
-                softWrap = false
-            )
         }
     }
 }
