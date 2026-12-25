@@ -23,6 +23,11 @@
   - Added explicit `--allow-new-key` flag to `release.sh` (default off) and `allow_new_key` input to `.github/workflows/release.yml` (default `false`), plus un-ignored semver release APKs in `.gitignore`.
   - Release run `51842313555` **PASSED** (3m36s): signed & verified `meridian-2.0.0.apk` (`versionCode=4`, `7,135,511` bytes, SHA-256 `045bc4200f775ca03ac69378aa6889997ab0061c488b4cf9d726d263e1c18d6d`), committed both `app/release/meridian-2.0.0.apk` and `docs/downloads/meridian-2.0.0.apk` (`9ce9e12`), updated `docs/version.json`, tagged `v2.0.0`, and deployed `docs/` to GitHub Pages.
   - Intentionally published with `legacy_alias=false` so existing `v3` installations (old key) don't prompt an incompatible auto-update; future updates (`2.0.1+`) signed with the new key keep strict signature matching enabled.
+- **Hotfix `2.0.1` (2026-12-25 20:39 UTC):**
+  - Reproduced `meridian-2.0.0.apk` startup crash on Android 14 (API 34) in CI (`51843271211`): `NullPointerException: DecorView.getWindowInsetsController()` called from `SystemBars.showTransparent()` before `setContent()`.
+  - Fixed in `MainActivity.kt` (`enableEdgeToEdge(...)` before `super.onCreate`, call `SystemBars.showTransparent(this)` after `setContent`) and `SystemBars.kt` (initialize `window.decorView`, post `window.insetsController` safely with `runCatching`).
+  - Verified on API 34 in `preflight.yml` run `51843842142`: fresh default-prefs cold start (with `VoiceBlobOverlay` + `TextToSpeech` enabled) stayed alive (`pid=5843`) and all 7 screenshots captured cleanly. Also tuned Home greeting to `25.sp` / `maxLines = 3` so `"Good evening, Boss"` never clips on API 34 densities, and granted `POST_NOTIFICATIONS` in `ci_capture.sh`.
+  - Release run `51844549368` **PASSED** (3m43s) with `allow_new_key=false` (verified signature matches `meridian-2.0.0.apk`): `meridian-2.0.1.apk` (`versionCode=5`, `7,135,515` bytes, SHA-256 `8dfe430b0a62b69bbd43d36b9e538d732d21beb665869365c0e4943540e3a1bd`), tagged `v2.0.1` (`8fa4aae`), committed in both `app/release/` and `docs/downloads/`, deployed to GitHub Pages.
   - Baseline tag `pre-redesign-v3` (`11b973e`) remains untouched on `origin`.
 
 ---
