@@ -24,7 +24,7 @@ class EventTimeLogicTest {
         hour: Int = 0,
         minute: Int = 0,
         second: Int = 0
-    ): ZonedDateTime = ZonedDateTime.of(year, month, day, hour, minute, second, zone)
+    ): ZonedDateTime = ZonedDateTime.of(year, month, day, hour, minute, second, 0, zone)
 
     private fun event(
         date: String,
