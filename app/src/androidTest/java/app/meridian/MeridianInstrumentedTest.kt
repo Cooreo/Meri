@@ -72,7 +72,7 @@ class MeridianInstrumentedTest {
             }
             if (!found) Thread.sleep(500)
         }
-        assertTrue(found, "The 10-second reminder did not post a notification")
+        assertTrue("The 10-second reminder did not post a notification", found)
         scheduler.cancel(id)
         scenario.close()
     }
