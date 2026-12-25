@@ -118,8 +118,8 @@ jobs:
             timeout 240 gradle :app:connectedDebugAndroidTest --stacktrace
             echo 'EMULATOR: collecting screenshots'
             mkdir -p docs/screenshots
-            adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-dark.png docs/screenshots/home-dark.png
-            adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-light.png docs/screenshots/home-light.png
+            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-dark.png > docs/screenshots/home-dark.png
+            adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-light.png > docs/screenshots/home-light.png
             echo 'EMULATOR: installing signed release'
             adb uninstall app.meridian
             adb install -r app/release/meridian-preflight.apk

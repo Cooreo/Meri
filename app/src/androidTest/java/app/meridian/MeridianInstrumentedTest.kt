@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Environment
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -97,7 +96,7 @@ class MeridianInstrumentedTest {
         val view = activity!!.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
-        val directory = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "screenshots")
+        val directory = File(context.filesDir, "screenshots")
         directory.mkdirs()
         File(directory, filename).outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
