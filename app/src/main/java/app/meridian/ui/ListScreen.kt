@@ -56,7 +56,7 @@ fun ListScreen(
     val top = remember(state.events, now, clock) { EventTimeLogic.topOccurrence(state.events, now, clock) }
     val topCompleted = top?.let { EventTimeLogic.isCompleted(it, now) } == true
     val topExpanded = top?.let {
-        Duration.between(now.toInstant(), it.start.toInstant()).seconds in -86_400..86_400
+        Duration.between(now.toInstant(), it.start.toInstant()).seconds in -86_400L..86_400L
     } == true
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(top?.event?.id, top?.start, topCompleted) {

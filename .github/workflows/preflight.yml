@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   preflight:
@@ -22,21 +23,45 @@ jobs:
           curl -fL https://github.com/gradle/gradle-distributions/releases/download/v8.9.0/gradle-8.9-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
-      - name: Generate release key
+      - name: Prepare permanent release key
+        env:
+          EXISTING_KEY: ${{ secrets.MERIDIAN_KEYSTORE_BASE64 }}
+          EXISTING_STORE: ${{ secrets.MERIDIAN_STORE_PASSWORD }}
+          EXISTING_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
         run: |
           mkdir -p signing
-          STORE_PASSWORD="$(openssl rand -hex 24)"
+          if [[ -n "$EXISTING_KEY" && -n "$EXISTING_STORE" && -n "$EXISTING_KEY_PASSWORD" ]]; then
+            base64 -d <<<"$EXISTING_KEY" > signing/meridian-release.jks
+            STORE_PASSWORD="$EXISTING_STORE"
+            KEY_PASSWORD="$EXISTING_KEY_PASSWORD"
+          else
+            STORE_PASSWORD="$(openssl rand -hex 24)"
+            KEY_PASSWORD="$STORE_PASSWORD"
+            keytool -genkeypair -v \
+              -keystore signing/meridian-release.jks -storetype JKS \
+              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -alias meridian -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Meridian Release, OU=Meridian, O=Meridian, L=Warsaw, ST=Mazovia, C=PL"
+          fi
+          printf 'alias=meridian\nstore_password=%s\nkey_password=%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD" > signing/passwords.txt
           echo "::add-mask::$STORE_PASSWORD"
-          keytool -genkeypair -v \
-            -keystore signing/meridian-release.jks -storetype JKS \
-            -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" \
-            -alias meridian -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Meridian Release, OU=Meridian, O=Meridian, L=Warsaw, ST=Mazovia, C=PL"
-          printf 'alias=meridian\nstore_password=%s\nkey_password=%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" > signing/passwords.txt
+          echo "::add-mask::$KEY_PASSWORD"
           echo "MERIDIAN_KEYSTORE=$PWD/signing/meridian-release.jks" >> "$GITHUB_ENV"
           echo "MERIDIAN_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "MERIDIAN_KEY_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MERIDIAN_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "MERIDIAN_KEY_ALIAS=meridian" >> "$GITHUB_ENV"
+      - name: Bootstrap repository signing secrets
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          STORE_PASSWORD="$(sed -n 's/^store_password=//p' signing/passwords.txt)"
+          KEY_PASSWORD="$(sed -n 's/^key_password=//p' signing/passwords.txt)"
+          base64 -w0 signing/meridian-release.jks > /tmp/meridian-key.b64
+          gh secret set MERIDIAN_KEYSTORE_BASE64 < /tmp/meridian-key.b64
+          printf '%s' "$STORE_PASSWORD" | gh secret set MERIDIAN_STORE_PASSWORD
+          printf '%s' "$KEY_PASSWORD" | gh secret set MERIDIAN_KEY_PASSWORD
       - name: Build signed release
         run: gradle :app:assembleRelease --stacktrace
       - name: Verify and name APK
@@ -56,9 +81,11 @@ jobs:
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 29
           target: google_apis
           arch: x86_64
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 600
           script: |
             adb install -r app/release/meridian-preflight.apk
             adb shell am force-stop app.meridian

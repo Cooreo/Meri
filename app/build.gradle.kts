@@ -9,6 +9,8 @@ android {
     namespace = "app.meridian"
     compileSdk = 35
 
+    val meridianVersion = providers.gradleProperty("meridianVersion").orNull?.toIntOrNull() ?: 1
+
     defaultConfig {
         applicationId = "app.meridian"
         minSdk = 26
