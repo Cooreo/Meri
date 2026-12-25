@@ -29,6 +29,13 @@
   - Verified on API 34 in `preflight.yml` run `51843842142`: fresh default-prefs cold start (with `VoiceBlobOverlay` + `TextToSpeech` enabled) stayed alive (`pid=5843`) and all 7 screenshots captured cleanly. Also tuned Home greeting to `25.sp` / `maxLines = 3` so `"Good evening, Boss"` never clips on API 34 densities, and granted `POST_NOTIFICATIONS` in `ci_capture.sh`.
   - Release run `51844549368` **PASSED** (3m43s) with `allow_new_key=false` (verified signature matches `meridian-2.0.0.apk`): `meridian-2.0.1.apk` (`versionCode=5`, `7,135,515` bytes, SHA-256 `8dfe430b0a62b69bbd43d36b9e538d732d21beb665869365c0e4943540e3a1bd`), tagged `v2.0.1` (`8fa4aae`), committed in both `app/release/` and `docs/downloads/`, deployed to GitHub Pages.
   - Baseline tag `pre-redesign-v3` (`11b973e`) remains untouched on `origin`.
+- **Release `2.1.0` (2026-12-25 21:20 UTC):**
+  - Removed Home screen orb & quick-add buttons so the entire Home screen centers on `Upcoming` & `Past`.
+  - Upgraded `GlassEventRow` with prominent `10.dp` liquid-filling progress bars (recessed glass track, gradient fill, specular gloss, ambient interior wash, crisp `%` label with zero date/repeat collision).
+  - Disabled voice greeting blob by default (`UiState.blobEnabled = false`, `KEY_BLOB_ENABLED` default `false`; still toggleable in Settings).
+  - Replaced Material 3 `DatePickerDialog` and overflowing `TimePicker` dial in `EditorScreen.kt` with custom ocean-glass full-width `CalendarPickerDialog` (stacked month/year header, `<`/`>`, `Today`, `-1 yr`/`+1 yr`, 7-column grid, today ring, selected pill) and `CustomTimePickerDialog` (tabular `HH:MM`, `+/-`, quick presets), plus compact header `Save` pill.
+  - Verified on Android 14 (API 34) via `preflight.yml` run `51848117485`: **all instrumented tests PASSED** including custom event creation (`"Team offsite"` saved & visible on Home), `tenSecondReminderFiresAfterTaskIsRemoved`, fresh cold-start check (`pid=5054`), and updated screenshots.
+  - Release run `51849234806` **PASSED** (3m39s) with `allow_new_key=false`, `legacy_alias=false`: `meridian-2.1.0.apk` (`versionCode=6`, `7,135,515` bytes, SHA-256 `5007b852df26331bcbfe4fbfb99ab2a08e2c656c5f263d780d427ca4f191d1e9`), tagged `v2.1.0` (`86641a2`), committed in both `app/release/` and `docs/downloads/`, deployed to GitHub Pages.
 
 ---
 
