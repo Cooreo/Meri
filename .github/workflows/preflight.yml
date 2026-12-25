@@ -118,7 +118,7 @@ jobs:
             adb shell am start -W -n app.meridian/.MainActivity
             adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
             echo 'EMULATOR: running bounded release tests'
-            timeout 240 gradle connectedReleaseAndroidTest --stacktrace
+            timeout 240 gradle :app:connectedDebugAndroidTest --stacktrace
             echo 'EMULATOR: collecting screenshots'
             mkdir -p docs/screenshots
             adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-dark.png docs/screenshots/home-dark.png
