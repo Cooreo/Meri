@@ -6,6 +6,8 @@ build/
 app/build/
 signing/
 *.apk
+!app/release/meridian-v*.apk
+!docs/downloads/meridian-v*.apk
 *.jks
 *.p12
 *.keystore

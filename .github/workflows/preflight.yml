@@ -51,6 +51,7 @@ jobs:
           echo "MERIDIAN_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "MERIDIAN_KEY_ALIAS=meridian" >> "$GITHUB_ENV"
       - name: Bootstrap repository signing secrets
+        id: bootstrap
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

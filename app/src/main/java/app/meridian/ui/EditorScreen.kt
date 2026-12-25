@@ -97,6 +97,7 @@ fun EditorScreen(
                 return
             }
         }
+        requestPermissionIfNeeded(draft.reminders)
         val entity = draft.copy(
             title = title,
             createdAtEpochMillis = if (draft.createdAtEpochMillis == 0L) {
