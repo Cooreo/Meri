@@ -10,6 +10,7 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,14 +103,21 @@ jobs:
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 600
           script: |
-            gradle connectedReleaseAndroidTest --stacktrace
-            mkdir -p docs/screenshots
-            adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-dark.png docs/screenshots/home-dark.png
-            adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-light.png docs/screenshots/home-light.png
+            set -euxo pipefail
+            echo 'EMULATOR: checking devices'
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            echo 'EMULATOR: installing signed release'
             adb install -r app/release/meridian-preflight.apk
             adb shell am force-stop app.meridian
             adb shell am start -W -n app.meridian/.MainActivity
             adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
+            echo 'EMULATOR: running bounded release tests'
+            timeout 240 gradle connectedReleaseAndroidTest --stacktrace
+            echo 'EMULATOR: collecting screenshots'
+            mkdir -p docs/screenshots
+            adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-dark.png docs/screenshots/home-dark.png
+            adb pull /sdcard/Android/data/app.meridian/files/Download/screenshots/home-light.png docs/screenshots/home-light.png
       - uses: actions/upload-artifact@v4
         with:
           name: meridian-screenshots
