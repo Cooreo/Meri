@@ -85,9 +85,9 @@ class EventTimeLogicTest {
 
     @Test
     fun progressIsHalfwayBetweenCreationAndStart() {
-        val item = event("2024-01-11")
+        val item = event("2024-01-11", createdAt = "2024-01-01T08:00:00Z")
         val occurrence = app.meridian.domain.Occurrence(item, EventTimeLogic.eventStart(item, clock)!!)
-        val now = at(2024, 1, 6)
+        val now = at(2024, 1, 6, 9)
         assertEquals(0.5f, EventTimeLogic.progress(item, occurrence, now, clock), 0.001f)
     }
 
