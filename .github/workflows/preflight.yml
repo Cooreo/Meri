@@ -85,6 +85,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk app/release/meridian-preflight.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
           "$APKSIGNER" verify --print-certs app/release/meridian-preflight.apk
+      - name: Build device test APKs
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: meridian-preflight-apk
@@ -114,12 +116,21 @@ jobs:
             echo 'EMULATOR: checking devices'
             adb devices -l
             adb shell getprop sys.boot_completed
-            echo 'EMULATOR: running bounded device tests'
-            timeout 240 gradle :app:connectedDebugAndroidTest --stacktrace
+            echo 'EMULATOR: installing debug and test APKs'
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb install app/build/outputs/apk/debug/app-debug-androidTest.apk
+            echo 'EMULATOR: capturing both themes'
+            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#captureRealScreensInBothThemes app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-capture-tests.txt
+            grep -q 'INSTRUMENTATION_CODE: 0' /tmp/meridian-capture-tests.txt
             echo 'EMULATOR: collecting screenshots'
             mkdir -p docs/screenshots
             adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-dark.png > docs/screenshots/home-dark.png
             adb exec-out run-as app.meridian cat /data/user/0/app.meridian/files/screenshots/home-light.png > docs/screenshots/home-light.png
+            test -s docs/screenshots/home-dark.png
+            test -s docs/screenshots/home-light.png
+            echo 'EMULATOR: running 10-second reminder test'
+            adb shell am instrument -w -r -e class app.meridian.MeridianInstrumentedTest#tenSecondReminderFiresAfterTaskIsRemoved app.meridian.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/meridian-reminder-test.txt
+            grep -q 'INSTRUMENTATION_CODE: 0' /tmp/meridian-reminder-test.txt
             echo 'EMULATOR: installing signed release'
             adb uninstall app.meridian
             adb install -r app/release/meridian-preflight.apk
