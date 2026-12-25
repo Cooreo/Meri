@@ -1,0 +1,66 @@
+name: preflight
+
+on:
+  push:
+    branches: ["arena/0c30efb9-meri"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+      - name: Install Gradle
+        run: |
+          curl -fL https://github.com/gradle/gradle-distributions/releases/download/v8.9.0/gradle-8.9-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
+      - name: Generate release key
+        run: |
+          mkdir -p signing
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$STORE_PASSWORD"
+          keytool -genkeypair -v \
+            -keystore signing/meridian-release.jks -storetype JKS \
+            -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" \
+            -alias meridian -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Meridian Release, OU=Meridian, O=Meridian, L=Warsaw, ST=Mazovia, C=PL"
+          printf 'alias=meridian\nstore_password=%s\nkey_password=%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" > signing/passwords.txt
+          echo "MERIDIAN_KEYSTORE=$PWD/signing/meridian-release.jks" >> "$GITHUB_ENV"
+          echo "MERIDIAN_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MERIDIAN_KEY_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MERIDIAN_KEY_ALIAS=meridian" >> "$GITHUB_ENV"
+      - name: Build signed release
+        run: gradle :app:assembleRelease --stacktrace
+      - name: Verify and name APK
+        run: |
+          mkdir -p app/release
+          cp app/build/outputs/apk/release/app-release.apk app/release/meridian-preflight.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs app/release/meridian-preflight.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meridian-preflight-apk
+          path: app/release/meridian-preflight.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meridian-preflight-signing
+          path: signing
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: |
+            adb install -r app/release/meridian-preflight.apk
+            adb shell am force-stop app.meridian
+            adb shell am start -W -n app.meridian/.MainActivity
+            adb shell dumpsys package app.meridian | grep -E 'versionCode|versionName'
