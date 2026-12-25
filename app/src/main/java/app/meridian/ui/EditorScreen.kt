@@ -463,9 +463,10 @@ private fun CalendarPickerDialog(
     val c = LocalMeridianColors.current
     var month by remember { mutableStateOf(YearMonth.from(initialDate)) }
     var selected by remember { mutableStateOf(initialDate) }
-    val monthTitle = remember(month) {
-        month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
+    val monthName = remember(month) {
+        month.format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH))
     }
+    val yearLabel = remember(month) { month.year.toString() }
     val firstDay = month.atDay(1)
     val leadingBlanks = (firstDay.dayOfWeek.value - 1) // Monday = 0
     val daysInMonth = month.lengthOfMonth()
