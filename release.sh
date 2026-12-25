@@ -5,16 +5,18 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 LEGACY_ALIAS=0
+ALLOW_NEW_KEY=0
 POSITIONAL=()
 for arg in "$@"; do
   case "$arg" in
     --legacy-alias) LEGACY_ALIAS=1 ;;
+    --allow-new-key) ALLOW_NEW_KEY=1 ;;
     *) POSITIONAL+=("$arg") ;;
   esac
 done
 
 if [[ ${#POSITIONAL[@]} -ne 2 ]]; then
-  echo "Usage: ./release.sh <VERSION_CODE> <VERSION_NAME> [--legacy-alias]" >&2
+  echo "Usage: ./release.sh <VERSION_CODE> <VERSION_NAME> [--legacy-alias] [--allow-new-key]" >&2
   echo "Example: ./release.sh 4 2.0.0 --legacy-alias" >&2
   exit 2
 fi
