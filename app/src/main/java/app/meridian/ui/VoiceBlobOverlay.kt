@@ -66,10 +66,10 @@ fun VoiceBlobOverlay(
     val animate = motionAllowed()
     val engine = remember(context) { VoiceEngine(context) }
 
-    var speaking by remember { mutableStateOf(true) }
+    var isSpeaking by remember { mutableStateOf(true) }
     var targetPulse by remember { mutableFloatStateOf(0.55f) }
     val energy by animateFloatAsState(
-        targetValue = if (speaking) targetPulse else 0.14f,
+        targetValue = if (isSpeaking) targetPulse else 0.14f,
         animationSpec = spring(dampingRatio = 0.58f, stiffness = 240f),
         label = "voiceEnergy"
     )
@@ -81,12 +81,12 @@ fun VoiceBlobOverlay(
             muted = voiceMuted,
             callbacks = object : VoiceEngine.Callbacks {
                 override fun onSpeechState(speaking: Boolean, pulse: Float) {
-                    speaking = speaking
+                    isSpeaking = speaking
                     targetPulse = pulse
                 }
 
                 override fun onFinished() {
-                    speaking = false
+                    isSpeaking = false
                     targetPulse = 0.1f
                 }
             }
@@ -97,15 +97,15 @@ fun VoiceBlobOverlay(
     }
 
     // Gentle rhythmic modulation while active (ensures organic reaction even when TTS lacks PCM)
-    LaunchedEffect(line, speaking, voiceMuted) {
-        if (!speaking) {
+    LaunchedEffect(line, isSpeaking, voiceMuted) {
+        if (!isSpeaking) {
             delay(1_100)
             onDismiss()
             return@LaunchedEffect
         }
         val started = System.currentTimeMillis()
         val maxDuration = if (voiceMuted) 4_800L else (3_600L + line.length * 68L).coerceAtMost(9_500L)
-        while (speaking && System.currentTimeMillis() - started < maxDuration) {
+        while (isSpeaking && System.currentTimeMillis() - started < maxDuration) {
             val t = (System.currentTimeMillis() - started) / 1000f
             val syllable = 0.35f +
                 0.32f * kotlin.math.abs(sin(t * 4.4f)) +
@@ -114,7 +114,7 @@ fun VoiceBlobOverlay(
             delay(90)
         }
         if (System.currentTimeMillis() - started >= maxDuration) {
-            speaking = false
+            isSpeaking = false
             delay(400)
             onDismiss()
         }
